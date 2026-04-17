@@ -3,6 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:tray="http://schemas.lepo.co/wpfui/2022/xaml/tray"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  mc:Ignorable="d"
                  Title="Quick Mic Switcher"
@@ -22,6 +23,37 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+
+        <tray:NotifyIcon x:Name="AppNotifyIcon"
+                         Grid.Row="0"
+                         FocusOnLeftClick="False"
+                         MenuOnRightClick="True"
+                         TooltipText="Quick Mic Switcher"
+                         LeftDoubleClick="AppNotifyIcon_OnLeftDoubleClick">
+            <tray:NotifyIcon.Menu>
+                <ContextMenu>
+                    <ui:MenuItem Header="Open settings"
+                                 Click="TrayOpenSettingsMenuItem_OnClick">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Settings24" />
+                        </ui:MenuItem.Icon>
+                    </ui:MenuItem>
+                    <ui:MenuItem Header="Switch now"
+                                 Click="TraySwitchNowMenuItem_OnClick">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="MicSync24" />
+                        </ui:MenuItem.Icon>
+                    </ui:MenuItem>
+                    <Separator />
+                    <ui:MenuItem Header="Exit"
+                                 Click="TrayExitMenuItem_OnClick">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="ArrowExit24" />
+                        </ui:MenuItem.Icon>
+                    </ui:MenuItem>
+                </ContextMenu>
+            </tray:NotifyIcon.Menu>
+        </tray:NotifyIcon>
 
         <StackPanel Grid.Row="0">
             <ui:TitleBar x:Name="WindowTitleBar" Title="Quick Mic Switcher" />
