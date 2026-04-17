@@ -1,0 +1,44 @@
+name: Question
+description: Ask for help with usage or setup
+title: "[Question]: "
+labels:
+  - question
+  - triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reaching out. Please share enough context so maintainers can help quickly.
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      placeholder: I want to...
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried already?
+      placeholder: Commands, settings, docs read, and current result.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        OS: Windows ...
+        Source: release/main
+        Additional context: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional details
+      description: Screenshots, logs, or any other helpful info.
