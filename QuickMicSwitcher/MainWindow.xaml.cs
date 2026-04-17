@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media.Imaging;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Forms = System.Windows.Forms;
@@ -23,6 +25,7 @@ public partial class MainWindow
 
     private Forms.NotifyIcon? _trayIcon;
     private Forms.ContextMenuStrip? _trayMenu;
+    private System.Drawing.Icon? _appIcon;
 
     private HwndSource? _hwndSource;
     private IntPtr _windowHandle;
@@ -43,6 +46,8 @@ public partial class MainWindow
         MicAComboBox.SelectionChanged += (_, _) => SyncMicSelectionFromUi();
         MicBComboBox.SelectionChanged += (_, _) => SyncMicSelectionFromUi();
 
+        _appIcon = LoadApplicationIcon();
+        ApplyWindowIcon();
         ConfigureTrayIcon();
     }
 
@@ -99,11 +104,58 @@ public partial class MainWindow
         {
             Text = "Quick Mic Switcher",
             Visible = true,
-            Icon = SystemIcons.Application,
+            Icon = _appIcon ?? SystemIcons.Application,
             ContextMenuStrip = _trayMenu
         };
 
         _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowSettingsWindow);
+    }
+
+    private static System.Drawing.Icon LoadApplicationIcon()
+    {
+        try
+        {
+            var copiedIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            if (File.Exists(copiedIconPath))
+            {
+                return new System.Drawing.Icon(copiedIconPath);
+            }
+
+            if (!string.IsNullOrWhiteSpace(Environment.ProcessPath))
+            {
+                using var processIcon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath);
+                if (processIcon != null)
+                {
+                    return (System.Drawing.Icon)processIcon.Clone();
+                }
+            }
+        }
+        catch
+        {
+            // Fall back to the default system icon if custom icon loading fails.
+        }
+
+        return (System.Drawing.Icon)SystemIcons.Application.Clone();
+    }
+
+    private void ApplyWindowIcon()
+    {
+        if (_appIcon == null)
+        {
+            return;
+        }
+
+        var iconSource = Imaging.CreateBitmapSourceFromHIcon(
+            _appIcon.Handle,
+            Int32Rect.Empty,
+            BitmapSizeOptions.FromEmptyOptions());
+
+        iconSource.Freeze();
+        Icon = iconSource;
+        WindowTitleBar.Icon = new ImageIcon
+        {
+            Source = iconSource
+        };
     }
 
     private void RefreshDevices()
@@ -408,6 +460,12 @@ public partial class MainWindow
             _trayIcon.Visible = false;
             _trayIcon.Dispose();
             _trayIcon = null;
+        }
+
+        if (_appIcon != null)
+        {
+            _appIcon.Dispose();
+            _appIcon = null;
         }
 
         if (_trayMenu != null)
