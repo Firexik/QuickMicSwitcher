@@ -7,6 +7,8 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Forms = System.Windows.Forms;
@@ -46,6 +48,7 @@ public partial class MainWindow
         MicBComboBox.SelectionChanged += (_, _) => SyncMicSelectionFromUi();
 
         _appIcon = LoadApplicationIcon();
+        ApplyWindowIcon();
         ConfigureTrayIcon();
     }
 
@@ -134,6 +137,32 @@ public partial class MainWindow
         }
 
         return (System.Drawing.Icon)SystemIcons.Application.Clone();
+    }
+
+    private void ApplyWindowIcon()
+    {
+        if (_appIcon == null)
+        {
+            return;
+        }
+
+        var iconSource = Imaging.CreateBitmapSourceFromHIcon(
+            _appIcon.Handle,
+            Int32Rect.Empty,
+            BitmapSizeOptions.FromEmptyOptions());
+
+        iconSource.Freeze();
+        Icon = iconSource;
+
+        WindowTitleBar.Header = new System.Windows.Controls.Image
+        {
+            Source = iconSource,
+            Width = 18,
+            Height = 18,
+            Stretch = Stretch.Uniform,
+            Margin = new Thickness(0, 0, 8, 0),
+            SnapsToDevicePixels = true
+        };
     }
 
     private void RefreshDevices()

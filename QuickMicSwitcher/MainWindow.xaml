@@ -24,7 +24,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <ui:TitleBar Title="Quick Mic Switcher" />
+            <ui:TitleBar x:Name="WindowTitleBar" Title="Quick Mic Switcher" />
             <TextBlock Margin="0,8,0,0"
                        Opacity="0.75"
                        Text="Fluent Windows 11 panel powered by WPF UI" />
