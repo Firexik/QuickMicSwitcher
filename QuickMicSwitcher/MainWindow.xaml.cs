@@ -7,7 +7,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
@@ -153,15 +152,9 @@ public partial class MainWindow
 
         iconSource.Freeze();
         Icon = iconSource;
-
-        WindowTitleBar.Header = new System.Windows.Controls.Image
+        WindowTitleBar.Icon = new ImageIcon
         {
-            Source = iconSource,
-            Width = 18,
-            Height = 18,
-            Stretch = Stretch.Uniform,
-            Margin = new Thickness(0, 0, 8, 0),
-            SnapsToDevicePixels = true
+            Source = iconSource
         };
     }
 
