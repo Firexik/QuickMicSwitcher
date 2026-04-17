@@ -23,8 +23,6 @@ public partial class MainWindow
 
     private AppSettings _settings = new();
 
-    private Forms.NotifyIcon? _trayIcon;
-    private Forms.ContextMenuStrip? _trayMenu;
     private System.Drawing.Icon? _appIcon;
 
     private HwndSource? _hwndSource;
@@ -48,7 +46,6 @@ public partial class MainWindow
 
         _appIcon = LoadApplicationIcon();
         ApplyWindowIcon();
-        ConfigureTrayIcon();
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -80,35 +77,6 @@ public partial class MainWindow
         {
             SetStatus($"Initialization failed: {ex.Message}", InfoBarSeverity.Error);
         }
-    }
-
-    private void ConfigureTrayIcon()
-    {
-        _trayMenu = new Forms.ContextMenuStrip();
-
-        var openItem = new Forms.ToolStripMenuItem("Open settings");
-        openItem.Click += (_, _) => Dispatcher.Invoke(ShowSettingsWindow);
-
-        var switchItem = new Forms.ToolStripMenuItem("Switch now");
-        switchItem.Click += (_, _) => Dispatcher.Invoke(ToggleMic);
-
-        var exitItem = new Forms.ToolStripMenuItem("Exit");
-        exitItem.Click += (_, _) => Dispatcher.Invoke(ExitApplication);
-
-        _trayMenu.Items.Add(openItem);
-        _trayMenu.Items.Add(switchItem);
-        _trayMenu.Items.Add(new Forms.ToolStripSeparator());
-        _trayMenu.Items.Add(exitItem);
-
-        _trayIcon = new Forms.NotifyIcon
-        {
-            Text = "Quick Mic Switcher",
-            Visible = true,
-            Icon = _appIcon ?? SystemIcons.Application,
-            ContextMenuStrip = _trayMenu
-        };
-
-        _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowSettingsWindow);
     }
 
     private static System.Drawing.Icon LoadApplicationIcon()
@@ -152,6 +120,7 @@ public partial class MainWindow
 
         iconSource.Freeze();
         Icon = iconSource;
+        AppNotifyIcon.Icon = iconSource;
         WindowTitleBar.Icon = new ImageIcon
         {
             Source = iconSource
@@ -216,7 +185,6 @@ public partial class MainWindow
         if (RegisterHotkeyFromSettings())
         {
             SetStatus("Settings saved.", InfoBarSeverity.Success);
-            _trayIcon?.ShowBalloonTip(1500, "Quick Mic Switcher", "Settings saved.", Forms.ToolTipIcon.Info);
         }
     }
 
@@ -244,7 +212,6 @@ public partial class MainWindow
         var message = $"Hotkey registration failed (Win32: {errorCode}). Choose another shortcut.";
 
         SetStatus(message, InfoBarSeverity.Warning);
-        _trayIcon?.ShowBalloonTip(2500, "Quick Mic Switcher", message, Forms.ToolTipIcon.Warning);
 
         return false;
     }
@@ -268,7 +235,6 @@ public partial class MainWindow
         {
             const string warning = "Please select both Mic A and Mic B first.";
             SetStatus(warning, InfoBarSeverity.Warning);
-            _trayIcon?.ShowBalloonTip(2200, "Quick Mic Switcher", warning, Forms.ToolTipIcon.Warning);
             return;
         }
 
@@ -276,7 +242,6 @@ public partial class MainWindow
         {
             const string warning = "Mic A and Mic B must be different devices.";
             SetStatus(warning, InfoBarSeverity.Warning);
-            _trayIcon?.ShowBalloonTip(2200, "Quick Mic Switcher", warning, Forms.ToolTipIcon.Warning);
             return;
         }
 
@@ -289,7 +254,6 @@ public partial class MainWindow
         {
             var errorMessage = $"Cannot read microphone list: {ex.Message}";
             SetStatus(errorMessage, InfoBarSeverity.Error);
-            _trayIcon?.ShowBalloonTip(2600, "Quick Mic Switcher", errorMessage, Forms.ToolTipIcon.Error);
             return;
         }
         var micAExists = devices.Any(d => d.Id == _settings.MicAId);
@@ -299,7 +263,6 @@ public partial class MainWindow
         {
             const string warning = "Selected mic is no longer available. Refresh devices and choose again.";
             SetStatus(warning, InfoBarSeverity.Warning);
-            _trayIcon?.ShowBalloonTip(2600, "Quick Mic Switcher", warning, Forms.ToolTipIcon.Warning);
             return;
         }
 
@@ -310,7 +273,6 @@ public partial class MainWindow
         {
             const string warning = "Target microphone is not set.";
             SetStatus(warning, InfoBarSeverity.Warning);
-            _trayIcon?.ShowBalloonTip(2200, "Quick Mic Switcher", warning, Forms.ToolTipIcon.Warning);
             return;
         }
 
@@ -324,13 +286,11 @@ public partial class MainWindow
 
             var successMessage = $"Switched to: {targetName}";
             SetStatus(successMessage, InfoBarSeverity.Success);
-            _trayIcon?.ShowBalloonTip(1200, "Quick Mic Switcher", successMessage, Forms.ToolTipIcon.Info);
         }
         catch (Exception ex)
         {
             var errorMessage = $"Switch failed: {ex.Message}";
             SetStatus(errorMessage, InfoBarSeverity.Error);
-            _trayIcon?.ShowBalloonTip(2800, "Quick Mic Switcher", errorMessage, Forms.ToolTipIcon.Error);
         }
     }
 
@@ -455,23 +415,12 @@ public partial class MainWindow
             _hwndSource = null;
         }
 
-        if (_trayIcon != null)
-        {
-            _trayIcon.Visible = false;
-            _trayIcon.Dispose();
-            _trayIcon = null;
-        }
+        AppNotifyIcon.Dispose();
 
         if (_appIcon != null)
         {
             _appIcon.Dispose();
             _appIcon = null;
-        }
-
-        if (_trayMenu != null)
-        {
-            _trayMenu.Dispose();
-            _trayMenu = null;
         }
     }
 
@@ -526,5 +475,25 @@ public partial class MainWindow
     private void SaveSettingsButton_OnClick(object sender, RoutedEventArgs e)
     {
         SaveSettings();
+    }
+
+    private void AppNotifyIcon_OnLeftDoubleClick(object sender, RoutedEventArgs e)
+    {
+        ShowSettingsWindow();
+    }
+
+    private void TrayOpenSettingsMenuItem_OnClick(object sender, RoutedEventArgs e)
+    {
+        ShowSettingsWindow();
+    }
+
+    private void TraySwitchNowMenuItem_OnClick(object sender, RoutedEventArgs e)
+    {
+        ToggleMic();
+    }
+
+    private void TrayExitMenuItem_OnClick(object sender, RoutedEventArgs e)
+    {
+        ExitApplication();
     }
 }
