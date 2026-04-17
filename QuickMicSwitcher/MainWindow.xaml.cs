@@ -40,6 +40,9 @@ public partial class MainWindow
         StateChanged += OnWindowStateChanged;
         Closing += OnWindowClosing;
 
+        MicAComboBox.SelectionChanged += (_, _) => SyncMicSelectionFromUi();
+        MicBComboBox.SelectionChanged += (_, _) => SyncMicSelectionFromUi();
+
         ConfigureTrayIcon();
     }
 
@@ -130,6 +133,8 @@ public partial class MainWindow
             MicBComboBox.SelectedValue = _settings.MicBId;
         }
 
+        SyncMicSelectionFromUi();
+
         UpdateCurrentDefaultLabel(devices);
 
         if (devices.Count == 0)
@@ -149,8 +154,8 @@ public partial class MainWindow
 
     private void SaveSettings()
     {
-        _settings.MicAId = MicAComboBox.SelectedValue as string;
-        _settings.MicBId = MicBComboBox.SelectedValue as string;
+        _settings.MicAId = ResolveSelectedMicId(MicAComboBox);
+        _settings.MicBId = ResolveSelectedMicId(MicBComboBox);
         _settings.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
 
         _store.Save(_settings);
@@ -205,11 +210,44 @@ public partial class MainWindow
 
     private void ToggleMic()
     {
+        SyncMicSelectionFromUi();
+
         if (string.IsNullOrWhiteSpace(_settings.MicAId) || string.IsNullOrWhiteSpace(_settings.MicBId))
         {
             const string warning = "Please select both Mic A and Mic B first.";
             SetStatus(warning, InfoBarSeverity.Warning);
             _trayIcon?.ShowBalloonTip(2200, "Quick Mic Switcher", warning, Forms.ToolTipIcon.Warning);
+            return;
+        }
+
+        if (_settings.MicAId == _settings.MicBId)
+        {
+            const string warning = "Mic A and Mic B must be different devices.";
+            SetStatus(warning, InfoBarSeverity.Warning);
+            _trayIcon?.ShowBalloonTip(2200, "Quick Mic Switcher", warning, Forms.ToolTipIcon.Warning);
+            return;
+        }
+
+        IReadOnlyList<AudioDeviceInfo> devices;
+        try
+        {
+            devices = _audio.GetCaptureDevices();
+        }
+        catch (Exception ex)
+        {
+            var errorMessage = $"Cannot read microphone list: {ex.Message}";
+            SetStatus(errorMessage, InfoBarSeverity.Error);
+            _trayIcon?.ShowBalloonTip(2600, "Quick Mic Switcher", errorMessage, Forms.ToolTipIcon.Error);
+            return;
+        }
+        var micAExists = devices.Any(d => d.Id == _settings.MicAId);
+        var micBExists = devices.Any(d => d.Id == _settings.MicBId);
+
+        if (!micAExists || !micBExists)
+        {
+            const string warning = "Selected mic is no longer available. Refresh devices and choose again.";
+            SetStatus(warning, InfoBarSeverity.Warning);
+            _trayIcon?.ShowBalloonTip(2600, "Quick Mic Switcher", warning, Forms.ToolTipIcon.Warning);
             return;
         }
 
@@ -228,7 +266,6 @@ public partial class MainWindow
         {
             _audio.SetDefaultCaptureDevice(target);
 
-            var devices = _audio.GetCaptureDevices();
             var targetName = devices.FirstOrDefault(d => d.Id == target)?.Name ?? "Unknown device";
 
             UpdateCurrentDefaultLabel(devices);
@@ -386,6 +423,31 @@ public partial class MainWindow
         StatusInfoBar.Message = message;
         StatusInfoBar.Severity = severity;
         StatusInfoBar.IsOpen = true;
+    }
+
+    private void SyncMicSelectionFromUi()
+    {
+        var selectedMicA = ResolveSelectedMicId(MicAComboBox);
+        if (!string.IsNullOrWhiteSpace(selectedMicA))
+        {
+            _settings.MicAId = selectedMicA;
+        }
+
+        var selectedMicB = ResolveSelectedMicId(MicBComboBox);
+        if (!string.IsNullOrWhiteSpace(selectedMicB))
+        {
+            _settings.MicBId = selectedMicB;
+        }
+    }
+
+    private static string? ResolveSelectedMicId(System.Windows.Controls.ComboBox comboBox)
+    {
+        if (comboBox.SelectedValue is string selectedValue && !string.IsNullOrWhiteSpace(selectedValue))
+        {
+            return selectedValue;
+        }
+
+        return comboBox.SelectedItem is AudioDeviceInfo device ? device.Id : null;
     }
 
     private void RefreshDevicesButton_OnClick(object sender, RoutedEventArgs e)

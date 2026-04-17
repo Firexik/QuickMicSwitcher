@@ -62,11 +62,29 @@ internal static class PolicyConfig
     {
         var policy = (IPolicyConfig)new CPolicyConfigClient();
 
+        Exception? lastError = null;
+        var successfulRoles = 0;
+
         // Set for all roles so apps using Communications/Multimedia both follow.
         foreach (ERole role in Enum.GetValues(typeof(ERole)))
         {
             int hr = policy.SetDefaultEndpoint(deviceId, role);
-            Marshal.ThrowExceptionForHR(hr);
+            if (hr >= 0)
+            {
+                successfulRoles++;
+                continue;
+            }
+
+            lastError = Marshal.GetExceptionForHR(hr);
         }
+
+        // Some systems can reject a role while still successfully switching others.
+        // Treat it as success if at least one role changed.
+        if (successfulRoles > 0)
+        {
+            return;
+        }
+
+        throw lastError ?? new InvalidOperationException("Unable to set default input device for any audio role.");
     }
 }
