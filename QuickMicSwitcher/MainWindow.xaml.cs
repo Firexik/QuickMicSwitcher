@@ -20,6 +20,7 @@ public partial class MainWindow
 
     private readonly AudioDeviceService _audio = new();
     private readonly SettingsStore _store = new();
+    private readonly WindowsToastNotificationService _notifications = new();
 
     private AppSettings _settings = new();
 
@@ -285,7 +286,15 @@ public partial class MainWindow
             UpdateCurrentDefaultLabel(devices);
 
             var successMessage = $"Switched to: {targetName}";
-            SetStatus(successMessage, InfoBarSeverity.Success);
+
+            if (TryShowSwitchNotification(targetName, out var notificationError))
+            {
+                SetStatus(successMessage, InfoBarSeverity.Success);
+            }
+            else
+            {
+                SetStatus($"{successMessage}. Notification failed: {notificationError}", InfoBarSeverity.Warning);
+            }
         }
         catch (Exception ex)
         {
@@ -430,6 +439,21 @@ public partial class MainWindow
         StatusInfoBar.Message = message;
         StatusInfoBar.Severity = severity;
         StatusInfoBar.IsOpen = true;
+    }
+
+    private bool TryShowSwitchNotification(string targetName, out string errorMessage)
+    {
+        try
+        {
+            _notifications.ShowDeviceSwitched(targetName);
+            errorMessage = string.Empty;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message;
+            return false;
+        }
     }
 
     private void SyncMicSelectionFromUi()
