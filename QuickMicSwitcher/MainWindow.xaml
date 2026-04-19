@@ -859,15 +859,6 @@
                                                 </Grid>
                                             </ui:Card>
 
-                                            <StackPanel Margin="0,14,0,0"
-                                                        HorizontalAlignment="Right"
-                                                        Orientation="Horizontal">
-                                                <ui:Button x:Name="SaveSettingsButton"
-                                                           Width="160"
-                                                           Appearance="Primary"
-                                                           Click="SaveSettingsButton_OnClick"
-                                                           Content="Save settings" />
-                                            </StackPanel>
                                         </StackPanel>
                                     </ScrollViewer>
                                 </TabItem>
@@ -935,14 +926,6 @@
                                                 </Grid>
                                             </ui:Card>
 
-                                            <StackPanel Margin="0,14,0,0"
-                                                        HorizontalAlignment="Right"
-                                                        Orientation="Horizontal">
-                                                <ui:Button Width="160"
-                                                           Appearance="Primary"
-                                                           Click="SaveSettingsButton_OnClick"
-                                                           Content="Save settings" />
-                                            </StackPanel>
                                         </StackPanel>
                                     </ScrollViewer>
                                 </TabItem>

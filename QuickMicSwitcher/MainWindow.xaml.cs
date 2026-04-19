@@ -63,6 +63,8 @@ public partial class MainWindow
     private MainSection _currentSection = MainSection.Home;
     private bool _allowExit;
     private bool _isUpdateCheckInProgress;
+    private bool _isApplyingSettings;
+    private bool _autoSaveEnabled;
     private DateTime? _lastUpdateCheck;
 
     public MainWindow()
@@ -76,8 +78,8 @@ public partial class MainWindow
         StateChanged += OnWindowStateChanged;
         Closing += OnWindowClosing;
 
-        MicAComboBox.SelectionChanged += (_, _) => SyncMicSelectionFromUi();
-        MicBComboBox.SelectionChanged += (_, _) => SyncMicSelectionFromUi();
+        MicAComboBox.SelectionChanged += MicSelection_OnChanged;
+        MicBComboBox.SelectionChanged += MicSelection_OnChanged;
         StartWithWindowsToggle.Checked += StartWithWindowsToggle_OnChanged;
         StartWithWindowsToggle.Unchecked += StartWithWindowsToggle_OnChanged;
 
@@ -111,6 +113,7 @@ public partial class MainWindow
     {
         try
         {
+            _autoSaveEnabled = false;
             HomeVersionText.Text = GetDisplayVersion();
             _settings = _store.Load();
             RefreshDevices();
@@ -119,6 +122,7 @@ public partial class MainWindow
             RegisterHotkeyFromSettings();
             UpdateCurrentDefaultLabel();
             UpdateHomeSummary();
+            _autoSaveEnabled = true;
             SetUpdateCardState(
                 "Check updates",
                 "Click to compare the installed app version with GitHub Releases.",
@@ -218,20 +222,30 @@ public partial class MainWindow
             return;
         }
 
-        MicAComboBox.ItemsSource = devices;
-        MicBComboBox.ItemsSource = devices.ToList();
+        var wasApplyingSettings = _isApplyingSettings;
+        _isApplyingSettings = true;
 
-        if (!string.IsNullOrWhiteSpace(_settings.MicAId) && devices.Any(d => d.Id == _settings.MicAId))
+        try
         {
-            MicAComboBox.SelectedValue = _settings.MicAId;
-        }
+            MicAComboBox.ItemsSource = devices;
+            MicBComboBox.ItemsSource = devices.ToList();
 
-        if (!string.IsNullOrWhiteSpace(_settings.MicBId) && devices.Any(d => d.Id == _settings.MicBId))
+            if (!string.IsNullOrWhiteSpace(_settings.MicAId) && devices.Any(d => d.Id == _settings.MicAId))
+            {
+                MicAComboBox.SelectedValue = _settings.MicAId;
+            }
+
+            if (!string.IsNullOrWhiteSpace(_settings.MicBId) && devices.Any(d => d.Id == _settings.MicBId))
+            {
+                MicBComboBox.SelectedValue = _settings.MicBId;
+            }
+
+            SyncMicSelectionFromUi();
+        }
+        finally
         {
-            MicBComboBox.SelectedValue = _settings.MicBId;
+            _isApplyingSettings = wasApplyingSettings;
         }
-
-        SyncMicSelectionFromUi();
 
         UpdateCurrentDefaultLabel(devices);
         UpdateHomeSummary(devices);
@@ -247,12 +261,23 @@ public partial class MainWindow
 
     private void ApplySettingsToUi()
     {
-        StartWithWindowsToggle.IsChecked = _settings.StartWithWindows;
+        var wasApplyingSettings = _isApplyingSettings;
+        _isApplyingSettings = true;
+
+        try
+        {
+            StartWithWindowsToggle.IsChecked = _settings.StartWithWindows;
+        }
+        finally
+        {
+            _isApplyingSettings = wasApplyingSettings;
+        }
+
         HotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
         UpdateHomeSummary();
     }
 
-    private void SaveSettings()
+    private void SaveSettings(string successMessage = "Settings auto-saved.")
     {
         _settings.MicAId = ResolveSelectedMicId(MicAComboBox);
         _settings.MicBId = ResolveSelectedMicId(MicBComboBox);
@@ -264,7 +289,7 @@ public partial class MainWindow
 
         if (RegisterHotkeyFromSettings())
         {
-            SetStatus("Settings saved.", InfoBarSeverity.Success);
+            SetStatus(successMessage, InfoBarSeverity.Success);
         }
     }
 
@@ -636,12 +661,7 @@ public partial class MainWindow
         _settings.HotkeyKey = captureWindow.Key;
 
         HotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
-        UpdateHomeSummary();
-
-        if (RegisterHotkeyFromSettings())
-        {
-            SetStatus($"Captured hotkey: {HotkeyTextBox.Text}", InfoBarSeverity.Informational);
-        }
+        SaveSettings($"Hotkey saved automatically: {HotkeyTextBox.Text}");
     }
 
     private static string FormatHotkey(int mods, int key)
@@ -773,6 +793,25 @@ public partial class MainWindow
     {
         _settings.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
         UpdateHomeSummary();
+
+        if (!_autoSaveEnabled || _isApplyingSettings)
+        {
+            return;
+        }
+
+        SaveSettings();
+    }
+
+    private void MicSelection_OnChanged(object sender, SelectionChangedEventArgs e)
+    {
+        SyncMicSelectionFromUi();
+
+        if (!_autoSaveEnabled || _isApplyingSettings)
+        {
+            return;
+        }
+
+        SaveSettings();
     }
 
     private void SidebarBackButton_OnClick(object sender, RoutedEventArgs e)
@@ -919,11 +958,6 @@ public partial class MainWindow
     private void CaptureHotkeyButton_OnClick(object sender, RoutedEventArgs e)
     {
         CaptureHotkey();
-    }
-
-    private void SaveSettingsButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        SaveSettings();
     }
 
     private void AppNotifyIcon_OnLeftDoubleClick(object sender, RoutedEventArgs e)
