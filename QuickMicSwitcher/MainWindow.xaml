@@ -729,9 +729,9 @@
                     </Grid>
 
                     <Grid x:Name="SwitcherPagePanel" Visibility="Collapsed">
-                        <Grid Margin="0,8,0,14">
+                        <Grid Margin="0,2,0,6">
                             <TabControl x:Name="SwitcherTabControl"
-                                        Margin="0,4,0,0"
+                                        Margin="0"
                                         Background="#24272E"
                                         BorderBrush="#343842"
                                         BorderThickness="1"
@@ -750,7 +750,7 @@
 
                                 <TabItem Header="Input changer">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                        <StackPanel Margin="10,12,10,14">
+                                        <StackPanel Margin="10,8,10,8">
                                             <ui:Card Margin="0,0,0,0" Padding="20">
                                                 <Grid>
                                                     <Grid.RowDefinitions>
@@ -858,7 +858,7 @@
 
                                 <TabItem Header="Output changer">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                        <StackPanel Margin="10,12,10,14">
+                                        <StackPanel Margin="10,8,10,8">
                                             <ui:Card Padding="20">
                                                 <StackPanel>
                                                     <TextBlock FontSize="20" FontWeight="SemiBold" Text="Output changer" />
@@ -884,7 +884,7 @@
 
                                 <TabItem Header="System">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                        <StackPanel Margin="10,12,10,14">
+                                        <StackPanel Margin="10,8,10,8">
                                             <ui:Card Padding="20">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
