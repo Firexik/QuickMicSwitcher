@@ -61,6 +61,7 @@ public partial class MainWindow
     private IntPtr _windowHandle;
 
     private MainSection _currentSection = MainSection.Home;
+    private string _currentSidebarTag = "home";
     private bool _allowExit;
     private bool _isUpdateCheckInProgress;
     private bool _isApplyingSettings;
@@ -114,7 +115,7 @@ public partial class MainWindow
         try
         {
             _autoSaveEnabled = false;
-            HomeVersionText.Text = GetDisplayVersion();
+            SidebarVersionText.Text = GetDisplayVersion();
             _settings = _store.Load();
             RefreshDevices();
             ApplySettingsToUi();
@@ -204,7 +205,7 @@ public partial class MainWindow
         iconSource.Freeze();
         Icon = iconSource;
         AppNotifyIcon.Icon = iconSource;
-        WindowTitleBar.Icon = new ImageIcon { Source = iconSource };
+        SidebarBrandIcon.Source = iconSource;
     }
 
     private void RefreshDevices()
@@ -562,6 +563,85 @@ public partial class MainWindow
         return string.IsNullOrWhiteSpace(deviceName) ? "Missing device" : deviceName;
     }
 
+    private void UpdatePageTitle()
+    {
+        var title = _currentSection switch
+        {
+            MainSection.Home => "Home",
+            MainSection.Switcher => GetSelectedSwitcherTabTitle(),
+            MainSection.Placeholder => string.IsNullOrWhiteSpace(PlaceholderTitleText.Text)
+                ? "Module"
+                : PlaceholderTitleText.Text,
+            MainSection.About => "About",
+            _ => "QuickMicSwitcher"
+        };
+
+        PageHeaderTitleText.Text = title;
+        PageHeaderSymbolIcon.Symbol = GetCurrentPageSymbol();
+    }
+
+    private string GetSelectedSwitcherTabTitle()
+    {
+        if (SwitcherTabControl.SelectedItem is TabItem selectedTab)
+        {
+            var headerText = selectedTab.Header?.ToString();
+            if (!string.IsNullOrWhiteSpace(headerText))
+            {
+                return headerText;
+            }
+        }
+
+        return "Input changer";
+    }
+
+    private SymbolRegular GetCurrentPageSymbol()
+    {
+        return _currentSection switch
+        {
+            MainSection.Home => SymbolRegular.Home20,
+            MainSection.Switcher => GetSidebarTagSymbol(GetSelectedSwitcherTabTag()),
+            MainSection.Placeholder => GetSidebarTagSymbol(_currentSidebarTag),
+            MainSection.About => SymbolRegular.Info20,
+            _ => SymbolRegular.Home20
+        };
+    }
+
+    private string GetSelectedSwitcherTabTag()
+    {
+        return SwitcherTabControl.SelectedIndex switch
+        {
+            1 => "output",
+            2 => "system",
+            _ => "input"
+        };
+    }
+
+    private static SymbolRegular GetSidebarTagSymbol(string tag)
+    {
+        return NormalizeSidebarTag(tag) switch
+        {
+            "home" => SymbolRegular.Home20,
+            "input" => SymbolRegular.Mic20,
+            "output" => SymbolRegular.Desktop20,
+            "nextup" => SymbolRegular.MusicNote220,
+            "lockkeys" => SymbolRegular.LockClosed20,
+            "visualizer" => SymbolRegular.DataLine20,
+            "system" => SymbolRegular.Settings20,
+            "about" => SymbolRegular.Info20,
+            _ => SymbolRegular.Grid20
+        };
+    }
+
+    private static string NormalizeSidebarTag(string tag)
+    {
+        return tag.ToLowerInvariant() switch
+        {
+            "media" => "input",
+            "widget" => "output",
+            _ => tag.ToLowerInvariant()
+        };
+    }
+
     private void ShowSection(MainSection section)
     {
         _currentSection = section;
@@ -570,6 +650,7 @@ public partial class MainWindow
         SwitcherPagePanel.Visibility = section == MainSection.Switcher ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderPagePanel.Visibility = section == MainSection.Placeholder ? Visibility.Visible : Visibility.Collapsed;
         AboutPagePanel.Visibility = section == MainSection.About ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePageTitle();
     }
 
     private void ShowSwitcherTab(string tag)
@@ -587,6 +668,9 @@ public partial class MainWindow
             "system" => 2,
             _ => 0
         };
+
+        _currentSidebarTag = NormalizeSidebarTag(tag);
+        UpdatePageTitle();
     }
 
     private void ShowSettingsWindow()
@@ -814,6 +898,16 @@ public partial class MainWindow
         SaveSettings();
     }
 
+    private void SwitcherTabControl_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_currentSection != MainSection.Switcher)
+        {
+            return;
+        }
+
+        UpdatePageTitle();
+    }
+
     private void SidebarBackButton_OnClick(object sender, RoutedEventArgs e)
     {
         if (_currentSection == MainSection.Home)
@@ -837,6 +931,7 @@ public partial class MainWindow
             return;
         }
 
+        _currentSidebarTag = NormalizeSidebarTag(tag);
         SetAboutButtonActive(false);
 
         switch (tag)
@@ -864,6 +959,7 @@ public partial class MainWindow
     private void AboutNavButton_OnClick(object sender, RoutedEventArgs e)
     {
         SidebarNavListBox.SelectedItem = null;
+        _currentSidebarTag = "about";
         SetAboutButtonActive(true);
         ShowSection(MainSection.About);
     }
