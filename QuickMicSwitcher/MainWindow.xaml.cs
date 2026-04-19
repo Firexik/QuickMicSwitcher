@@ -204,6 +204,7 @@ public partial class MainWindow
         iconSource.Freeze();
         Icon = iconSource;
         AppNotifyIcon.Icon = iconSource;
+        SidebarBrandIcon.Source = iconSource;
         WindowTitleBar.Icon = new ImageIcon { Source = iconSource };
     }
 
