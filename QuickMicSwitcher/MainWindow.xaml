@@ -734,6 +734,17 @@
                                         BorderBrush="#343842"
                                         BorderThickness="1"
                                         Foreground="#ECEEF5">
+                                <TabControl.Template>
+                                    <ControlTemplate TargetType="TabControl">
+                                        <Border Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="8">
+                                            <ContentPresenter ContentSource="SelectedContent" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </TabControl.Template>
+
                                 <TabItem Header="Input changer">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                         <StackPanel Margin="10,12,10,14">
