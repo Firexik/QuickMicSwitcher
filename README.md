@@ -41,7 +41,7 @@ dotnet run --project QuickMicSwitcher/QuickMicSwitcher.csproj
 2. In `Microphone pairing`, select `Mic A` and `Mic B`.
 3. (Optional) Click `Capture hotkey` and press your preferred shortcut.
 4. (Optional) Enable `Run on startup`.
-5. Click `Save settings`.
+5. Settings are saved automatically after each change.
 6. Switch microphones using:
    - the configured hotkey
    - `Switch now` button
@@ -88,11 +88,11 @@ dotnet run --project QuickMicSwitcher/QuickMicSwitcher.csproj
 - `Hotkey registration failed (Win32: ...)`
   - Choose a different hotkey that is not already used by another app.
 - Selected microphone no longer exists
-  - Click `Refresh devices`, then reselect and save.
+  - Click `Refresh devices`, then reselect the microphones.
 - Notifications are missing
   - Verify system notifications are enabled for desktop apps.
 - Startup does not work
-  - Re-toggle `Run on startup`, click `Save settings`, and verify user startup policies.
+  - Re-toggle `Run on startup` and verify user startup policies.
 
 ## Project Structure
 
