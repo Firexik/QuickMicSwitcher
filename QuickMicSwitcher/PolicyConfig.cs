@@ -85,6 +85,6 @@ internal static class PolicyConfig
             return;
         }
 
-        throw lastError ?? new InvalidOperationException("Unable to set default input device for any audio role.");
+        throw lastError ?? new InvalidOperationException("Unable to set default audio device for any audio role.");
     }
 }

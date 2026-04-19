@@ -763,7 +763,7 @@ public partial class MainWindow
             }
         }
 
-        return "Input changer";
+        return "Input";
     }
 
     private SymbolRegular GetCurrentPageSymbol()
@@ -783,7 +783,7 @@ public partial class MainWindow
         return SwitcherTabControl.SelectedIndex switch
         {
             1 => "output",
-            2 => "system",
+            2 => "options",
             _ => "input"
         };
     }
@@ -798,6 +798,7 @@ public partial class MainWindow
             "nextup" => SymbolRegular.MusicNote220,
             "lockkeys" => SymbolRegular.LockClosed20,
             "visualizer" => SymbolRegular.DataLine20,
+            "options" => SymbolRegular.Settings20,
             "system" => SymbolRegular.Settings20,
             "about" => SymbolRegular.Info20,
             _ => SymbolRegular.Grid20
@@ -810,6 +811,7 @@ public partial class MainWindow
         {
             "media" => "input",
             "widget" => "output",
+            "system" => "options",
             _ => tag.ToLowerInvariant()
         };
     }
@@ -837,6 +839,7 @@ public partial class MainWindow
         SwitcherTabControl.SelectedIndex = tag.ToLowerInvariant() switch
         {
             "output" => 1,
+            "options" => 2,
             "system" => 2,
             _ => 0
         };
@@ -847,7 +850,7 @@ public partial class MainWindow
 
     private void ShowSettingsWindow()
     {
-        SelectSidebarTag("system");
+        SelectSidebarTag("options");
         Show();
 
         if (WindowState == WindowState.Minimized)
@@ -871,14 +874,15 @@ public partial class MainWindow
         return tag switch
         {
             "home" => "Home",
-            "media" => "Input changer",
-            "input" => "Input changer",
-            "widget" => "Output changer",
-            "output" => "Output changer",
+            "media" => "Input",
+            "input" => "Input",
+            "widget" => "Output",
+            "output" => "Output",
             "nextup" => "Next Up Flyout",
             "lockkeys" => "Lock Keys Flyout",
             "visualizer" => "Taskbar Visualizer",
-            "system" => "System",
+            "options" => "Options",
+            "system" => "Options",
             _ => "Module"
         };
     }
@@ -900,7 +904,7 @@ public partial class MainWindow
         }
     }
 
-    private void CaptureHotkey()
+    private void CaptureInputHotkey()
     {
         var captureWindow = new HotkeyCaptureWindow
         {
@@ -916,8 +920,28 @@ public partial class MainWindow
         _settings.HotkeyModifiers = captureWindow.Modifiers;
         _settings.HotkeyKey = captureWindow.Key;
 
-        HotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
-        SaveSettings($"Hotkey saved automatically: {HotkeyTextBox.Text}");
+        InputHotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
+        SaveSettings($"Input hotkey saved automatically: {InputHotkeyTextBox.Text}");
+    }
+
+    private void CaptureOutputHotkey()
+    {
+        var captureWindow = new HotkeyCaptureWindow
+        {
+            Owner = this
+        };
+
+        var result = captureWindow.ShowDialog();
+        if (result != true)
+        {
+            return;
+        }
+
+        _settings.OutputHotkeyModifiers = captureWindow.Modifiers;
+        _settings.OutputHotkeyKey = captureWindow.Key;
+
+        OutputHotkeyTextBox.Text = FormatHotkey(_settings.OutputHotkeyModifiers, _settings.OutputHotkeyKey);
+        SaveSettings($"Output hotkey saved automatically: {OutputHotkeyTextBox.Text}");
     }
 
     private static string FormatHotkey(int mods, int key)
@@ -987,7 +1011,8 @@ public partial class MainWindow
     {
         if (_windowHandle != IntPtr.Zero)
         {
-            NativeHotkey.UnregisterHotKey(_windowHandle, HotkeyId);
+            NativeHotkey.UnregisterHotKey(_windowHandle, InputHotkeyId);
+            NativeHotkey.UnregisterHotKey(_windowHandle, OutputHotkeyId);
         }
 
         if (_hwndSource != null)
@@ -1030,12 +1055,19 @@ public partial class MainWindow
 
     private void SyncMicSelectionFromUi()
     {
-        _settings.MicAId = ResolveSelectedMicId(MicAComboBox);
-        _settings.MicBId = ResolveSelectedMicId(MicBComboBox);
+        _settings.MicAId = ResolveSelectedDeviceId(MicAComboBox);
+        _settings.MicBId = ResolveSelectedDeviceId(MicBComboBox);
         UpdateHomeSummary();
     }
 
-    private static string? ResolveSelectedMicId(System.Windows.Controls.ComboBox comboBox)
+    private void SyncOutputSelectionFromUi()
+    {
+        _settings.OutputAId = ResolveSelectedDeviceId(OutputAComboBox);
+        _settings.OutputBId = ResolveSelectedDeviceId(OutputBComboBox);
+        UpdateHomeSummary();
+    }
+
+    private static string? ResolveSelectedDeviceId(System.Windows.Controls.ComboBox comboBox)
     {
         if (comboBox.SelectedValue is string selectedValue && !string.IsNullOrWhiteSpace(selectedValue))
         {
@@ -1061,6 +1093,18 @@ public partial class MainWindow
     private void MicSelection_OnChanged(object sender, SelectionChangedEventArgs e)
     {
         SyncMicSelectionFromUi();
+
+        if (!_autoSaveEnabled || _isApplyingSettings)
+        {
+            return;
+        }
+
+        SaveSettings();
+    }
+
+    private void OutputSelection_OnChanged(object sender, SelectionChangedEventArgs e)
+    {
+        SyncOutputSelectionFromUi();
 
         if (!_autoSaveEnabled || _isApplyingSettings)
         {
@@ -1119,8 +1163,9 @@ public partial class MainWindow
             case "widget":
                 ShowSwitcherTab("output");
                 break;
+            case "options":
             case "system":
-                ShowSwitcherTab("system");
+                ShowSwitcherTab("options");
                 break;
             default:
                 ShowPlaceholderPage(tag);
@@ -1141,9 +1186,14 @@ public partial class MainWindow
         SelectSidebarTag("input");
     }
 
-    private void HomeSystemCardButton_OnClick(object sender, RoutedEventArgs e)
+    private void HomeOutputCardButton_OnClick(object sender, RoutedEventArgs e)
     {
-        SelectSidebarTag("system");
+        SelectSidebarTag("output");
+    }
+
+    private void HomeOptionsCardButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        SelectSidebarTag("options");
     }
 
     private void HomePlaceholderCardButton_OnClick(object sender, RoutedEventArgs e)
@@ -1205,7 +1255,7 @@ public partial class MainWindow
 
     private void AboutOpenSystemButton_OnClick(object sender, RoutedEventArgs e)
     {
-        SelectSidebarTag("system");
+        SelectSidebarTag("options");
     }
 
     private void AboutBackHomeButton_OnClick(object sender, RoutedEventArgs e)
@@ -1223,9 +1273,19 @@ public partial class MainWindow
         ToggleMic();
     }
 
-    private void CaptureHotkeyButton_OnClick(object sender, RoutedEventArgs e)
+    private void SwitchOutputNowButton_OnClick(object sender, RoutedEventArgs e)
     {
-        CaptureHotkey();
+        ToggleOutput();
+    }
+
+    private void CaptureInputHotkeyButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        CaptureInputHotkey();
+    }
+
+    private void CaptureOutputHotkeyButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        CaptureOutputHotkey();
     }
 
     private void AppNotifyIcon_OnLeftDoubleClick(object sender, RoutedEventArgs e)
@@ -1241,6 +1301,11 @@ public partial class MainWindow
     private void TraySwitchNowMenuItem_OnClick(object sender, RoutedEventArgs e)
     {
         ToggleMic();
+    }
+
+    private void TraySwitchOutputNowMenuItem_OnClick(object sender, RoutedEventArgs e)
+    {
+        ToggleOutput();
     }
 
     private void TrayExitMenuItem_OnClick(object sender, RoutedEventArgs e)
