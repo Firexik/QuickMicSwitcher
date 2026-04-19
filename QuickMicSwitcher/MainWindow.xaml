@@ -730,27 +730,8 @@
 
                     <Grid x:Name="SwitcherPagePanel" Visibility="Collapsed">
                         <Grid Margin="0,8,0,14">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Grid.Row="0">
-                                <TextBlock x:Name="SwitcherPageTitleText"
-                                           FontSize="42"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F3F5FA"
-                                           Text="Input changer" />
-                                <TextBlock x:Name="SwitcherPageSubtitleText"
-                                           Margin="0,8,0,0"
-                                           FontSize="20"
-                                           Foreground="#AAB0BA"
-                                           Text="Configure microphone switching behavior." />
-                            </StackPanel>
-
                             <TabControl x:Name="SwitcherTabControl"
-                                        Grid.Row="1"
-                                        Margin="0,18,0,0"
+                                        Margin="0,4,0,0"
                                         Background="#24272E"
                                         BorderBrush="#343842"
                                         BorderThickness="1"

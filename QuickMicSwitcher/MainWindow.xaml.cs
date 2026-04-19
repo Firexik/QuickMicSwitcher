@@ -642,19 +642,6 @@ public partial class MainWindow
         };
     }
 
-    private void UpdateSwitcherPageHeader()
-    {
-        var pageTitle = GetSelectedSwitcherTabTitle();
-        SwitcherPageTitleText.Text = pageTitle;
-        SwitcherPageSubtitleText.Text = pageTitle switch
-        {
-            "Input changer" => "Configure microphone switching behavior.",
-            "Output changer" => "Configure output switching behavior.",
-            "System" => "Configure application behavior and startup options.",
-            _ => "Configure module behavior."
-        };
-    }
-
     private void ShowSection(MainSection section)
     {
         _currentSection = section;
@@ -683,7 +670,6 @@ public partial class MainWindow
         };
 
         _currentSidebarTag = NormalizeSidebarTag(tag);
-        UpdateSwitcherPageHeader();
         UpdatePageTitle();
     }
 
@@ -919,7 +905,6 @@ public partial class MainWindow
             return;
         }
 
-        UpdateSwitcherPageHeader();
         UpdatePageTitle();
     }
 
