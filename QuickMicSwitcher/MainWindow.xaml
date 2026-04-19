@@ -387,7 +387,10 @@
 
                 <ui:TitleBar x:Name="WindowTitleBar"
                              Grid.Row="0"
-                             Margin="10,8,10,0"
+                             Margin="10,4,10,0"
+                             Height="36"
+                             VerticalAlignment="Center"
+                             VerticalContentAlignment="Center"
                              Title="" />
 
                 <Grid Grid.Row="1" Margin="14,8,14,0">
@@ -463,12 +466,12 @@
                                             Style="{StaticResource HomeInlineLinkButtonStyle}"
                                             Click="HomeViewUpdatesButton_OnClick">
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock FontSize="22"
+                                            <TextBlock FontSize="18"
                                                        FontWeight="SemiBold"
                                                        Foreground="#F2F4F8"
                                                        Text="View Updates" />
                                             <TextBlock Margin="0,4,0,0"
-                                                       FontSize="21"
+                                                       FontSize="14"
                                                        Foreground="#AEB3BD"
                                                        Text="Learn what's new" />
                                         </StackPanel>
@@ -500,19 +503,19 @@
 
                                             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock x:Name="HomeUpdateStateText"
-                                                           FontSize="22"
+                                                           FontSize="18"
                                                            FontWeight="SemiBold"
                                                            Foreground="#F2F4F8"
                                                            Text="Check updates" />
                                                 <TextBlock x:Name="HomeUpdateDetailsText"
                                                            Margin="0,2,0,0"
-                                                           FontSize="16"
+                                                           FontSize="14"
                                                            Foreground="#ACB0B9"
                                                            TextWrapping="Wrap"
                                                            Text="Click to compare the installed app version with GitHub Releases." />
                                                 <TextBlock x:Name="HomeLastCheckedText"
                                                            Margin="0,2,0,0"
-                                                           FontSize="15"
+                                                           FontSize="12"
                                                            Foreground="#ACB0B9"
                                                            Text="Last checked: --" />
                                             </StackPanel>

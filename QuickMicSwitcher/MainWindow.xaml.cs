@@ -579,7 +579,10 @@ public partial class MainWindow
         WindowTitleBar.Title = title;
         WindowTitleBar.Icon = new SymbolIcon
         {
-            Symbol = GetCurrentPageSymbol()
+            Symbol = GetCurrentPageSymbol(),
+            FontSize = 14,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 1, 0, 0)
         };
     }
 
