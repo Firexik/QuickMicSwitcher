@@ -127,6 +127,7 @@ public partial class MainWindow
                 UpdateGlyphWhiteBrush);
 
             SetStatus("Ready. App is running in tray and listening for hotkey.", InfoBarSeverity.Informational);
+            _ = RunUpdateCheckAsync(openUpdatePage: false);
         }
         catch (Exception ex)
         {
