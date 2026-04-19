@@ -576,14 +576,8 @@ public partial class MainWindow
             _ => "QuickMicSwitcher"
         };
 
-        WindowTitleBar.Title = title;
-        WindowTitleBar.Icon = new SymbolIcon
-        {
-            Symbol = GetCurrentPageSymbol(),
-            FontSize = 14,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 1, 0, 0)
-        };
+        PageHeaderTitleText.Text = title;
+        PageHeaderSymbolIcon.Symbol = GetCurrentPageSymbol();
     }
 
     private string GetSelectedSwitcherTabTitle()
