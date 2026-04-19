@@ -419,8 +419,12 @@ public partial class MainWindow
             return;
         }
 
-        SwitcherTabControl.SelectedIndex =
-            string.Equals(tag, "output", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        SwitcherTabControl.SelectedIndex = tag.ToLowerInvariant() switch
+        {
+            "output" => 1,
+            "system" => 2,
+            _ => 0
+        };
     }
 
     private void ShowSettingsWindow()
@@ -675,7 +679,7 @@ public partial class MainWindow
                 ShowSwitcherTab("output");
                 break;
             case "system":
-                ShowSwitcherTab("input");
+                ShowSwitcherTab("system");
                 break;
             default:
                 ShowPlaceholderPage(tag);
