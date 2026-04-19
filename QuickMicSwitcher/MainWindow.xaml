@@ -196,10 +196,17 @@
                                            Style="{StaticResource TrayMenuIconStyle}" />
                         </ui:MenuItem.Icon>
                     </ui:MenuItem>
-                    <ui:MenuItem Header="Switch now"
-                                 Click="TraySwitchNowMenuItem_OnClick">
+                    <ui:MenuItem Header="Switch input now"
+                                  Click="TraySwitchNowMenuItem_OnClick">
                         <ui:MenuItem.Icon>
                             <ui:SymbolIcon Symbol="MicSync20"
+                                           Style="{StaticResource TrayMenuIconStyle}" />
+                        </ui:MenuItem.Icon>
+                    </ui:MenuItem>
+                    <ui:MenuItem Header="Switch output now"
+                                 Click="TraySwitchOutputNowMenuItem_OnClick">
+                        <ui:MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Desktop20"
                                            Style="{StaticResource TrayMenuIconStyle}" />
                         </ui:MenuItem.Icon>
                     </ui:MenuItem>
@@ -294,7 +301,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon Symbol="Mic20" Foreground="#ECEEF4" />
-                                <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Text="Input changer" />
+                                <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Text="Input" />
                             </Grid>
                         </ListBoxItem>
 
@@ -305,7 +312,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon Symbol="Desktop20" Foreground="#ECEEF4" />
-                                <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Text="Output changer" />
+                                <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Text="Output" />
                             </Grid>
                         </ListBoxItem>
 
@@ -342,14 +349,14 @@
                             </Grid>
                         </ListBoxItem>
 
-                        <ListBoxItem Tag="system">
+                        <ListBoxItem Tag="options">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon Symbol="Settings20" Foreground="#ECEEF4" />
-                                <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Text="System" />
+                                <TextBlock Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Text="Options" />
                             </Grid>
                         </ListBoxItem>
                     </ListBox>
@@ -573,18 +580,18 @@
                                             </Grid.ColumnDefinitions>
                                             <ui:SymbolIcon Symbol="MicSync20" Foreground="#EDEFF5" />
                                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Input changer" />
-                                                <TextBlock x:Name="HomeMicPairText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Disabled" />
+                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Input" />
+                                                <TextBlock x:Name="HomeMicPairText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Not configured" />
                                             </StackPanel>
                                             <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight20" Foreground="#DDE1EA" />
                                         </Grid>
                                     </Button>
 
-                                    <Button Grid.Row="0"
+                                    <Button x:Name="HomeOutputCardButton"
+                                            Grid.Row="0"
                                             Grid.Column="2"
                                             Style="{StaticResource DashboardCardButtonStyle}"
-                                            Click="HomePlaceholderCardButton_OnClick"
-                                            Tag="output">
+                                            Click="HomeOutputCardButton_OnClick">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
@@ -593,8 +600,8 @@
                                             </Grid.ColumnDefinitions>
                                             <ui:SymbolIcon Symbol="Desktop20" Foreground="#EDEFF5" />
                                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Output changer" />
-                                                <TextBlock Margin="0,2,0,0" Foreground="#B8BDC8" Text="Open output tab" />
+                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Output" />
+                                                <TextBlock x:Name="HomeOutputPairText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Not configured" />
                                             </StackPanel>
                                             <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight20" Foreground="#DDE1EA" />
                                         </Grid>
@@ -603,18 +610,17 @@
                                     <Button Grid.Row="2"
                                             Grid.Column="0"
                                             Style="{StaticResource DashboardCardButtonStyle}"
-                                            Click="HomePlaceholderCardButton_OnClick"
-                                            Tag="nextup">
+                                            Click="HomeSwitcherCardButton_OnClick">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <ui:SymbolIcon Symbol="MusicNote220" Foreground="#EDEFF5" />
+                                            <ui:SymbolIcon Symbol="Keyboard20" Foreground="#EDEFF5" />
                                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Next Up Flyout" />
-                                                <TextBlock x:Name="HomeHotkeySummaryText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Enabled" />
+                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Input hotkey" />
+                                                <TextBlock x:Name="HomeHotkeySummaryText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Not configured" />
                                             </StackPanel>
                                             <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight20" Foreground="#DDE1EA" />
                                         </Grid>
@@ -623,18 +629,17 @@
                                     <Button Grid.Row="2"
                                             Grid.Column="2"
                                             Style="{StaticResource DashboardCardButtonStyle}"
-                                            Click="HomePlaceholderCardButton_OnClick"
-                                            Tag="lockkeys">
+                                            Click="HomeOutputCardButton_OnClick">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <ui:SymbolIcon Symbol="LockClosed20" Foreground="#EDEFF5" />
+                                            <ui:SymbolIcon Symbol="Keyboard20" Foreground="#EDEFF5" />
                                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Lock Keys Flyout" />
-                                                <TextBlock x:Name="HomeStartupSummaryText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Enabled" />
+                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Output hotkey" />
+                                                <TextBlock x:Name="HomeOutputHotkeySummaryText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Not configured" />
                                             </StackPanel>
                                             <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight20" Foreground="#DDE1EA" />
                                         </Grid>
@@ -643,8 +648,7 @@
                                     <Button Grid.Row="4"
                                             Grid.Column="0"
                                             Style="{StaticResource DashboardCardButtonStyle}"
-                                            Click="HomePlaceholderCardButton_OnClick"
-                                            Tag="visualizer">
+                                            Click="HomeSwitcherCardButton_OnClick">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
@@ -653,23 +657,18 @@
                                             </Grid.ColumnDefinitions>
                                             <ui:SymbolIcon Symbol="DataLine20" Foreground="#EDEFF5" />
                                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Taskbar Visualizer" />
-                                                    <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="8" Background="#E7E9EF">
-                                                        <TextBlock Foreground="#515560" FontSize="10" Text="PREMIUM" />
-                                                    </Border>
-                                                </StackPanel>
-                                                <TextBlock x:Name="HomeDeviceCountText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Enabled" />
+                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Audio devices" />
+                                                <TextBlock x:Name="HomeDeviceCountText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="0 input / 0 output devices" />
                                             </StackPanel>
                                             <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight20" Foreground="#DDE1EA" />
                                         </Grid>
                                     </Button>
 
-                                    <Button x:Name="HomeSystemCardButton"
+                                    <Button x:Name="HomeOptionsCardButton"
                                             Grid.Row="4"
                                             Grid.Column="2"
                                             Style="{StaticResource DashboardCardButtonStyle}"
-                                            Click="HomeSystemCardButton_OnClick">
+                                            Click="HomeOptionsCardButton_OnClick">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
@@ -678,8 +677,8 @@
                                             </Grid.ColumnDefinitions>
                                             <ui:SymbolIcon Symbol="Settings20" Foreground="#EDEFF5" />
                                             <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="System" />
-                                                <TextBlock x:Name="HomeCurrentDefaultText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Configure" />
+                                                <TextBlock Foreground="#F2F4F8" FontWeight="SemiBold" Text="Options" />
+                                                <TextBlock x:Name="HomeOptionsSummaryText" Margin="0,2,0,0" Foreground="#B8BDC8" Text="Startup disabled" />
                                             </StackPanel>
                                             <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight20" Foreground="#DDE1EA" />
                                         </Grid>
@@ -748,7 +747,7 @@
                                     </ControlTemplate>
                                 </TabControl.Template>
 
-                                <TabItem Header="Input changer">
+                                <TabItem Header="Input">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                         <StackPanel Margin="10,8,10,8">
                                             <ui:Card Margin="0,0,0,0" Padding="20">
@@ -770,10 +769,10 @@
                                                                Margin="0,0,0,12"
                                                                FontSize="18"
                                                                FontWeight="SemiBold"
-                                                               Text="Microphone pairing" />
+                                                               Text="Input device pairing" />
 
-                                                    <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,12,6" Opacity="0.8" Text="Mic A" />
-                                                    <TextBlock Grid.Row="1" Grid.Column="1" Margin="12,0,0,6" Opacity="0.8" Text="Mic B" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,12,6" Opacity="0.8" Text="Input A" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="1" Margin="12,0,0,6" Opacity="0.8" Text="Input B" />
 
                                                     <ComboBox x:Name="MicAComboBox"
                                                               Grid.Row="2"
@@ -800,7 +799,7 @@
                                                                    Margin="12,0,0,0"
                                                                    Appearance="Primary"
                                                                    Click="SwitchNowButton_OnClick"
-                                                                   Content="Switch now" />
+                                                                   Content="Switch input now" />
                                                     </StackPanel>
 
                                                     <TextBlock x:Name="CurrentDefaultText"
@@ -808,7 +807,7 @@
                                                                Grid.ColumnSpan="2"
                                                                Margin="0,14,0,0"
                                                                FontWeight="SemiBold"
-                                                               Text="Current default microphone: Unknown" />
+                                                               Text="Current default input: Unknown" />
                                                 </Grid>
                                             </ui:Card>
 
@@ -829,60 +828,140 @@
                                                                Margin="0,0,0,12"
                                                                FontSize="18"
                                                                FontWeight="SemiBold"
-                                                               Text="Global hotkey" />
+                                                               Text="Input hotkey" />
 
-                                                    <TextBox x:Name="HotkeyTextBox"
+                                                    <TextBox x:Name="InputHotkeyTextBox"
                                                              Grid.Row="1"
                                                              Grid.Column="0"
                                                              Margin="0,0,12,0"
                                                              IsReadOnly="True" />
 
-                                                    <ui:Button x:Name="CaptureHotkeyButton"
+                                                    <ui:Button x:Name="CaptureInputHotkeyButton"
                                                                Grid.Row="1"
                                                                Grid.Column="1"
                                                                Appearance="Secondary"
-                                                               Click="CaptureHotkeyButton_OnClick"
+                                                               Click="CaptureInputHotkeyButton_OnClick"
                                                                Content="Capture hotkey" />
 
                                                     <TextBlock Grid.Row="2"
                                                                Grid.ColumnSpan="2"
                                                                Margin="0,12,0,0"
                                                                Opacity="0.75"
-                                                               Text="Tip: Ctrl+Alt+M is usually conflict-free for keyboard and mouse macros." />
+                                                               Text="Tip: Ctrl+Alt+M is usually conflict-free for input switching." />
                                                 </Grid>
                                             </ui:Card>
-
                                         </StackPanel>
                                     </ScrollViewer>
                                 </TabItem>
 
-                                <TabItem Header="Output changer">
+                                <TabItem Header="Output">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                         <StackPanel Margin="10,8,10,8">
                                             <ui:Card Padding="20">
-                                                <StackPanel>
-                                                    <TextBlock FontSize="20" FontWeight="SemiBold" Text="Output changer" />
-                                                    <TextBlock Margin="0,8,0,0"
-                                                               Opacity="0.8"
-                                                               TextWrapping="Wrap"
-                                                               Text="This tab is now wired in navigation and ready for output-device controls." />
-                                                </StackPanel>
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock Grid.Row="0"
+                                                               Grid.ColumnSpan="2"
+                                                               Margin="0,0,0,12"
+                                                               FontSize="18"
+                                                               FontWeight="SemiBold"
+                                                               Text="Output device pairing" />
+
+                                                    <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,12,6" Opacity="0.8" Text="Output A" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="1" Margin="12,0,0,6" Opacity="0.8" Text="Output B" />
+
+                                                    <ComboBox x:Name="OutputAComboBox"
+                                                              Grid.Row="2"
+                                                              Grid.Column="0"
+                                                              Margin="0,0,12,0"
+                                                              DisplayMemberPath="Name"
+                                                              SelectedValuePath="Id" />
+                                                    <ComboBox x:Name="OutputBComboBox"
+                                                              Grid.Row="2"
+                                                              Grid.Column="1"
+                                                              Margin="12,0,0,0"
+                                                              DisplayMemberPath="Name"
+                                                              SelectedValuePath="Id" />
+
+                                                    <StackPanel Grid.Row="3"
+                                                                Grid.ColumnSpan="2"
+                                                                Margin="0,14,0,0"
+                                                                Orientation="Horizontal">
+                                                        <ui:Button x:Name="RefreshOutputDevicesButton"
+                                                                   Appearance="Secondary"
+                                                                   Click="RefreshDevicesButton_OnClick"
+                                                                   Content="Refresh devices" />
+                                                        <ui:Button x:Name="SwitchOutputNowButton"
+                                                                   Margin="12,0,0,0"
+                                                                   Appearance="Primary"
+                                                                   Click="SwitchOutputNowButton_OnClick"
+                                                                   Content="Switch output now" />
+                                                    </StackPanel>
+
+                                                    <TextBlock x:Name="CurrentDefaultOutputText"
+                                                               Grid.Row="4"
+                                                               Grid.ColumnSpan="2"
+                                                               Margin="0,14,0,0"
+                                                               FontWeight="SemiBold"
+                                                               Text="Current default output: Unknown" />
+                                                </Grid>
                                             </ui:Card>
 
                                             <ui:Card Margin="0,14,0,0" Padding="20">
-                                                <StackPanel>
-                                                    <TextBlock FontSize="18" FontWeight="SemiBold" Text="Planned next step" />
-                                                    <TextBlock Margin="0,8,0,0"
-                                                               Opacity="0.8"
-                                                               TextWrapping="Wrap"
-                                                               Text="Add speaker/headset selection and one-click switching for default output devices." />
-                                                </StackPanel>
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="190" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock Grid.Row="0"
+                                                               Grid.ColumnSpan="2"
+                                                               Margin="0,0,0,12"
+                                                               FontSize="18"
+                                                               FontWeight="SemiBold"
+                                                               Text="Output hotkey" />
+
+                                                    <TextBox x:Name="OutputHotkeyTextBox"
+                                                             Grid.Row="1"
+                                                             Grid.Column="0"
+                                                             Margin="0,0,12,0"
+                                                             IsReadOnly="True" />
+
+                                                    <ui:Button x:Name="CaptureOutputHotkeyButton"
+                                                               Grid.Row="1"
+                                                               Grid.Column="1"
+                                                               Appearance="Secondary"
+                                                               Click="CaptureOutputHotkeyButton_OnClick"
+                                                               Content="Capture hotkey" />
+
+                                                    <TextBlock Grid.Row="2"
+                                                               Grid.ColumnSpan="2"
+                                                               Margin="0,12,0,0"
+                                                               Opacity="0.75"
+                                                               Text="Tip: Ctrl+Alt+O is usually conflict-free for output switching." />
+                                                </Grid>
                                             </ui:Card>
                                         </StackPanel>
                                     </ScrollViewer>
                                 </TabItem>
 
-                                <TabItem Header="System">
+                                <TabItem Header="Options">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                         <StackPanel Margin="10,8,10,8">
                                             <ui:Card Padding="20">
@@ -974,7 +1053,7 @@
                             </ui:Card>
 
                             <StackPanel Margin="0,16,0,0" Orientation="Horizontal">
-                                <ui:Button Appearance="Primary" Content="Open system settings" Click="AboutOpenSystemButton_OnClick" />
+                                <ui:Button Appearance="Primary" Content="Open options" Click="AboutOpenSystemButton_OnClick" />
                                 <ui:Button Margin="12,0,0,0" Appearance="Secondary" Content="Back to home" Click="AboutBackHomeButton_OnClick" />
                             </StackPanel>
                         </StackPanel>
