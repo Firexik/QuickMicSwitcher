@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -28,13 +29,28 @@ public partial class MainWindow
 
     private const int HotkeyId = 0xBEEF;
     private const string ReleasesPageUrl = "https://github.com/Firexik/QuickMicSwitcher/releases";
-    private const string LatestReleasePageUrl = "https://github.com/Firexik/QuickMicSwitcher/releases/latest";
     private static readonly System.Windows.Media.Brush SidebarAboutActiveBrush =
         CreateFrozenBrush(System.Windows.Media.Color.FromRgb(53, 56, 61));
 
     private static readonly System.Windows.Media.Brush SidebarAboutInactiveBrush = System.Windows.Media.Brushes.Transparent;
+    private static readonly System.Windows.Media.Brush UpdateNeutralIndicatorBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(112, 119, 132));
+    private static readonly System.Windows.Media.Brush UpdateCheckingIndicatorBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(89, 166, 255));
+    private static readonly System.Windows.Media.Brush UpdateSuccessIndicatorBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(91, 201, 91));
+    private static readonly System.Windows.Media.Brush UpdateAvailableIndicatorBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(102, 189, 255));
+    private static readonly System.Windows.Media.Brush UpdateWarningIndicatorBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(245, 184, 76));
+    private static readonly System.Windows.Media.Brush UpdateErrorIndicatorBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(229, 83, 83));
+    private static readonly System.Windows.Media.Brush UpdateGlyphDarkBrush =
+        CreateFrozenBrush(System.Windows.Media.Color.FromRgb(13, 33, 16));
+    private static readonly System.Windows.Media.Brush UpdateGlyphWhiteBrush = System.Windows.Media.Brushes.White;
 
     private readonly AudioDeviceService _audio = new();
+    private readonly GitHubReleaseService _releaseService = new();
     private readonly SettingsStore _store = new();
     private readonly WindowsToastNotificationService _notifications = new();
 
@@ -46,7 +62,8 @@ public partial class MainWindow
 
     private MainSection _currentSection = MainSection.Home;
     private bool _allowExit;
-    private DateTime _lastDashboardCheck = DateTime.Now;
+    private bool _isUpdateCheckInProgress;
+    private DateTime? _lastUpdateCheck;
 
     public MainWindow()
     {
@@ -102,6 +119,12 @@ public partial class MainWindow
             RegisterHotkeyFromSettings();
             UpdateCurrentDefaultLabel();
             UpdateHomeSummary();
+            SetUpdateCardState(
+                "Check updates",
+                "Click to compare the installed app version with GitHub Releases.",
+                "?",
+                UpdateNeutralIndicatorBrush,
+                UpdateGlyphWhiteBrush);
 
             SetStatus("Ready. App is running in tray and listening for hotkey.", InfoBarSeverity.Informational);
         }
@@ -113,12 +136,23 @@ public partial class MainWindow
 
     private static string GetDisplayVersion()
     {
+        return FormatVersion(GetApplicationVersion());
+    }
+
+    private static Version GetApplicationVersion()
+    {
         var version = typeof(MainWindow).Assembly.GetName().Version;
         if (version is null)
         {
-            return "v1.0.0";
+            return new Version(1, 0, 0);
         }
 
+        var patch = version.Build < 0 ? 0 : version.Build;
+        return new Version(version.Major, version.Minor, patch);
+    }
+
+    private static string FormatVersion(Version version)
+    {
         var patch = version.Build < 0 ? 0 : version.Build;
         return $"v{version.Major}.{version.Minor}.{patch}";
     }
@@ -198,7 +232,6 @@ public partial class MainWindow
 
         SyncMicSelectionFromUi();
 
-        _lastDashboardCheck = DateTime.Now;
         UpdateCurrentDefaultLabel(devices);
         UpdateHomeSummary(devices);
 
@@ -226,7 +259,6 @@ public partial class MainWindow
 
         _store.Save(_settings);
         ApplyStartupSetting();
-        _lastDashboardCheck = DateTime.Now;
         UpdateHomeSummary();
 
         if (RegisterHotkeyFromSettings())
@@ -322,7 +354,6 @@ public partial class MainWindow
 
             var targetName = devices.FirstOrDefault(d => d.Id == target)?.Name ?? "Unknown device";
 
-            _lastDashboardCheck = DateTime.Now;
             UpdateCurrentDefaultLabel(devices);
             UpdateHomeSummary(devices);
 
@@ -361,7 +392,9 @@ public partial class MainWindow
         HomeMicPairText.Text = $"{micAText} / {micBText}";
         HomeHotkeySummaryText.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
         HomeStartupSummaryText.Text = _settings.StartWithWindows ? "Enabled" : "Disabled";
-        HomeLastCheckedText.Text = $"Last checked: {_lastDashboardCheck:dd.MM.yyyy H:mm:ss}";
+        HomeLastCheckedText.Text = _lastUpdateCheck.HasValue
+            ? $"Last checked: {_lastUpdateCheck.Value:dd.MM.yyyy H:mm:ss}"
+            : "Last checked: --";
 
         if (knownDevices != null)
         {
@@ -376,6 +409,109 @@ public partial class MainWindow
         catch
         {
             HomeDeviceCountText.Text = "Device list unavailable";
+        }
+    }
+
+    private void SetUpdateCardState(
+        string stateTitle,
+        string details,
+        string glyph,
+        System.Windows.Media.Brush indicatorBrush,
+        System.Windows.Media.Brush glyphBrush)
+    {
+        HomeUpdateStateText.Text = stateTitle;
+        HomeUpdateDetailsText.Text = details;
+        HomeUpdateIndicatorGlyph.Text = glyph;
+        HomeUpdateIndicatorEllipse.Fill = indicatorBrush;
+        HomeUpdateIndicatorGlyph.Foreground = glyphBrush;
+    }
+
+    private async Task RunUpdateCheckAsync(bool openUpdatePage)
+    {
+        if (_isUpdateCheckInProgress)
+        {
+            SetStatus("Update check is already running.", InfoBarSeverity.Informational);
+            return;
+        }
+
+        _isUpdateCheckInProgress = true;
+        HomeUpdateCheckerButton.IsEnabled = false;
+        SetUpdateCardState(
+            "Checking updates",
+            "Reading latest release from GitHub...",
+            "...",
+            UpdateCheckingIndicatorBrush,
+            UpdateGlyphWhiteBrush);
+
+        var updatePageUrl = ReleasesPageUrl;
+
+        try
+        {
+            var localVersion = GetApplicationVersion();
+            var latestRelease = await _releaseService.GetLatestReleaseAsync();
+            var localVersionText = FormatVersion(localVersion);
+            var latestVersionText = FormatVersion(latestRelease.Version);
+            updatePageUrl = latestRelease.ReleaseUrl;
+
+            _lastUpdateCheck = DateTime.Now;
+            UpdateHomeSummary();
+
+            var comparison = localVersion.CompareTo(latestRelease.Version);
+
+            if (comparison == 0)
+            {
+                SetUpdateCardState(
+                    "Up to date",
+                    $"Installed {localVersionText} matches latest GitHub release {latestVersionText}.",
+                    "✓",
+                    UpdateSuccessIndicatorBrush,
+                    UpdateGlyphDarkBrush);
+                SetStatus($"Version {localVersionText} is up to date.", InfoBarSeverity.Success);
+            }
+            else if (comparison < 0)
+            {
+                SetUpdateCardState(
+                    "Update available",
+                    $"Installed {localVersionText}. Latest GitHub release is {latestVersionText}.",
+                    "↑",
+                    UpdateAvailableIndicatorBrush,
+                    UpdateGlyphDarkBrush);
+                SetStatus($"Update available: {latestVersionText}.", InfoBarSeverity.Warning);
+            }
+            else
+            {
+                SetUpdateCardState(
+                    "Local version is newer",
+                    $"Installed {localVersionText} is newer than latest GitHub release {latestVersionText}.",
+                    "!",
+                    UpdateWarningIndicatorBrush,
+                    UpdateGlyphDarkBrush);
+                SetStatus(
+                    $"Local version {localVersionText} is newer than latest GitHub release {latestVersionText}.",
+                    InfoBarSeverity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            _lastUpdateCheck = DateTime.Now;
+            UpdateHomeSummary();
+            SetUpdateCardState(
+                "Update check failed",
+                ex.Message,
+                "!",
+                UpdateErrorIndicatorBrush,
+                UpdateGlyphWhiteBrush);
+            SetStatus($"Update check failed: {ex.Message}", InfoBarSeverity.Error);
+        }
+        finally
+        {
+            _isUpdateCheckInProgress = false;
+            HomeUpdateCheckerButton.IsEnabled = true;
+        }
+
+        if (openUpdatePage)
+        {
+            TryOpenExternalUrl(updatePageUrl, "update page");
         }
     }
 
@@ -499,7 +635,6 @@ public partial class MainWindow
         _settings.HotkeyKey = captureWindow.Key;
 
         HotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
-        _lastDashboardCheck = DateTime.Now;
         UpdateHomeSummary();
 
         if (RegisterHotkeyFromSettings())
@@ -636,7 +771,6 @@ public partial class MainWindow
     private void StartWithWindowsToggle_OnChanged(object sender, RoutedEventArgs e)
     {
         _settings.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
-        _lastDashboardCheck = DateTime.Now;
         UpdateHomeSummary();
     }
 
@@ -741,15 +875,9 @@ public partial class MainWindow
         }
     }
 
-    private void HomeUpdateCheckerButton_OnClick(object sender, RoutedEventArgs e)
+    private async void HomeUpdateCheckerButton_OnClick(object sender, RoutedEventArgs e)
     {
-        _lastDashboardCheck = DateTime.Now;
-        UpdateHomeSummary();
-
-        if (TryOpenExternalUrl(LatestReleasePageUrl, "latest release page"))
-        {
-            SetStatus("Update checker ran and opened the latest release page.", InfoBarSeverity.Success);
-        }
+        await RunUpdateCheckAsync(openUpdatePage: true);
     }
 
     private void HomeStoreButton_OnClick(object sender, RoutedEventArgs e)
