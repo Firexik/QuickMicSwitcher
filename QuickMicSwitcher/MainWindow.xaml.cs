@@ -27,7 +27,8 @@ public partial class MainWindow
         About
     }
 
-    private const int HotkeyId = 0xBEEF;
+    private const int InputHotkeyId = 0xBEEF;
+    private const int OutputHotkeyId = 0xBEEE;
     private const string ReleasesPageUrl = "https://github.com/Firexik/QuickMicSwitcher/releases";
     private static readonly System.Windows.Media.Brush SidebarAboutActiveBrush =
         CreateFrozenBrush(System.Windows.Media.Color.FromRgb(53, 56, 61));
@@ -81,6 +82,8 @@ public partial class MainWindow
 
         MicAComboBox.SelectionChanged += MicSelection_OnChanged;
         MicBComboBox.SelectionChanged += MicSelection_OnChanged;
+        OutputAComboBox.SelectionChanged += OutputSelection_OnChanged;
+        OutputBComboBox.SelectionChanged += OutputSelection_OnChanged;
         StartWithWindowsToggle.Checked += StartWithWindowsToggle_OnChanged;
         StartWithWindowsToggle.Unchecked += StartWithWindowsToggle_OnChanged;
 
@@ -120,8 +123,9 @@ public partial class MainWindow
             RefreshDevices();
             ApplySettingsToUi();
             ApplyStartupSetting();
-            RegisterHotkeyFromSettings();
-            UpdateCurrentDefaultLabel();
+            RegisterHotkeysFromSettings();
+            UpdateCurrentDefaultInputLabel();
+            UpdateCurrentDefaultOutputLabel();
             UpdateHomeSummary();
             _autoSaveEnabled = true;
             SetUpdateCardState(
@@ -131,7 +135,7 @@ public partial class MainWindow
                 UpdateNeutralIndicatorBrush,
                 UpdateGlyphWhiteBrush);
 
-            SetStatus("Ready. App is running in tray and listening for hotkey.", InfoBarSeverity.Informational);
+            SetStatus("Ready. App is running in tray and listening for hotkeys.", InfoBarSeverity.Informational);
             _ = RunUpdateCheckAsync(openUpdatePage: false);
         }
         catch (Exception ex)
@@ -210,16 +214,26 @@ public partial class MainWindow
 
     private void RefreshDevices()
     {
-        IReadOnlyList<AudioDeviceInfo> devices;
+        IReadOnlyList<AudioDeviceInfo> inputDevices;
+        IReadOnlyList<AudioDeviceInfo> outputDevices;
 
         try
         {
-            devices = _audio.GetCaptureDevices();
+            inputDevices = _audio.GetCaptureDevices();
         }
         catch (Exception ex)
         {
-            HomeDeviceCountText.Text = "Device list unavailable";
             SetStatus($"Failed to read microphones: {ex.Message}", InfoBarSeverity.Error);
+            return;
+        }
+
+        try
+        {
+            outputDevices = _audio.GetRenderDevices();
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Failed to read output devices: {ex.Message}", InfoBarSeverity.Error);
             return;
         }
 
@@ -228,36 +242,62 @@ public partial class MainWindow
 
         try
         {
-            MicAComboBox.ItemsSource = devices;
-            MicBComboBox.ItemsSource = devices.ToList();
+            MicAComboBox.ItemsSource = inputDevices;
+            MicBComboBox.ItemsSource = inputDevices.ToList();
+            OutputAComboBox.ItemsSource = outputDevices;
+            OutputBComboBox.ItemsSource = outputDevices.ToList();
 
-            if (!string.IsNullOrWhiteSpace(_settings.MicAId) && devices.Any(d => d.Id == _settings.MicAId))
+            if (!string.IsNullOrWhiteSpace(_settings.MicAId) && inputDevices.Any(d => d.Id == _settings.MicAId))
             {
                 MicAComboBox.SelectedValue = _settings.MicAId;
             }
 
-            if (!string.IsNullOrWhiteSpace(_settings.MicBId) && devices.Any(d => d.Id == _settings.MicBId))
+            if (!string.IsNullOrWhiteSpace(_settings.MicBId) && inputDevices.Any(d => d.Id == _settings.MicBId))
             {
                 MicBComboBox.SelectedValue = _settings.MicBId;
             }
 
+            if (!string.IsNullOrWhiteSpace(_settings.OutputAId) && outputDevices.Any(d => d.Id == _settings.OutputAId))
+            {
+                OutputAComboBox.SelectedValue = _settings.OutputAId;
+            }
+
+            if (!string.IsNullOrWhiteSpace(_settings.OutputBId) && outputDevices.Any(d => d.Id == _settings.OutputBId))
+            {
+                OutputBComboBox.SelectedValue = _settings.OutputBId;
+            }
+
             SyncMicSelectionFromUi();
+            SyncOutputSelectionFromUi();
         }
         finally
         {
             _isApplyingSettings = wasApplyingSettings;
         }
 
-        UpdateCurrentDefaultLabel(devices);
-        UpdateHomeSummary(devices);
+        UpdateCurrentDefaultInputLabel(inputDevices);
+        UpdateCurrentDefaultOutputLabel(outputDevices);
+        UpdateHomeSummary(inputDevices, outputDevices);
 
-        if (devices.Count == 0)
+        if (inputDevices.Count == 0 && outputDevices.Count == 0)
         {
-            SetStatus("No active microphone found. Connect one and refresh.", InfoBarSeverity.Warning);
+            SetStatus("No active input or output devices found. Connect hardware and refresh.", InfoBarSeverity.Warning);
             return;
         }
 
-        SetStatus($"Loaded {devices.Count} input devices.", InfoBarSeverity.Informational);
+        if (inputDevices.Count == 0)
+        {
+            SetStatus($"Loaded {outputDevices.Count} output devices. No active input devices found.", InfoBarSeverity.Warning);
+            return;
+        }
+
+        if (outputDevices.Count == 0)
+        {
+            SetStatus($"Loaded {inputDevices.Count} input devices. No active output devices found.", InfoBarSeverity.Warning);
+            return;
+        }
+
+        SetStatus($"Loaded {inputDevices.Count} input and {outputDevices.Count} output devices.", InfoBarSeverity.Informational);
     }
 
     private void ApplySettingsToUi()
@@ -274,21 +314,24 @@ public partial class MainWindow
             _isApplyingSettings = wasApplyingSettings;
         }
 
-        HotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
+        InputHotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
+        OutputHotkeyTextBox.Text = FormatHotkey(_settings.OutputHotkeyModifiers, _settings.OutputHotkeyKey);
         UpdateHomeSummary();
     }
 
     private void SaveSettings(string successMessage = "Settings auto-saved.")
     {
-        _settings.MicAId = ResolveSelectedMicId(MicAComboBox);
-        _settings.MicBId = ResolveSelectedMicId(MicBComboBox);
+        _settings.MicAId = ResolveSelectedDeviceId(MicAComboBox);
+        _settings.MicBId = ResolveSelectedDeviceId(MicBComboBox);
+        _settings.OutputAId = ResolveSelectedDeviceId(OutputAComboBox);
+        _settings.OutputBId = ResolveSelectedDeviceId(OutputBComboBox);
         _settings.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
 
         _store.Save(_settings);
         ApplyStartupSetting();
         UpdateHomeSummary();
 
-        if (RegisterHotkeyFromSettings())
+        if (RegisterHotkeysFromSettings())
         {
             SetStatus(successMessage, InfoBarSeverity.Success);
         }
@@ -299,31 +342,56 @@ public partial class MainWindow
         StartupManager.SetEnabled(_settings.StartWithWindows);
     }
 
-    private bool RegisterHotkeyFromSettings()
+    private bool RegisterHotkeysFromSettings()
     {
         if (_windowHandle == IntPtr.Zero)
         {
             return false;
         }
 
-        NativeHotkey.UnregisterHotKey(_windowHandle, HotkeyId);
+        NativeHotkey.UnregisterHotKey(_windowHandle, InputHotkeyId);
+        NativeHotkey.UnregisterHotKey(_windowHandle, OutputHotkeyId);
 
-        var registered = NativeHotkey.RegisterHotKey(_windowHandle, HotkeyId, _settings.HotkeyModifiers, _settings.HotkeyKey);
-        if (registered)
+        var failures = new List<string>(2);
+
+        if (!NativeHotkey.RegisterHotKey(_windowHandle, InputHotkeyId, _settings.HotkeyModifiers, _settings.HotkeyKey))
+        {
+            failures.Add($"input {FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey)} (Win32: {Marshal.GetLastWin32Error()})");
+        }
+
+        if (!NativeHotkey.RegisterHotKey(_windowHandle, OutputHotkeyId, _settings.OutputHotkeyModifiers, _settings.OutputHotkeyKey))
+        {
+            failures.Add($"output {FormatHotkey(_settings.OutputHotkeyModifiers, _settings.OutputHotkeyKey)} (Win32: {Marshal.GetLastWin32Error()})");
+        }
+
+        if (failures.Count == 0)
         {
             return true;
         }
 
-        var errorCode = Marshal.GetLastWin32Error();
-        SetStatus($"Hotkey registration failed (Win32: {errorCode}). Choose another shortcut.", InfoBarSeverity.Warning);
+        SetStatus(
+            $"Hotkey registration failed for {string.Join(" | ", failures)}. Choose different shortcuts.",
+            InfoBarSeverity.Warning);
         return false;
     }
 
     private IntPtr WindowProcedure(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == NativeHotkey.WM_HOTKEY && wParam.ToInt32() == HotkeyId)
+        if (msg != NativeHotkey.WM_HOTKEY)
+        {
+            return IntPtr.Zero;
+        }
+
+        var hotkeyId = wParam.ToInt32();
+
+        if (hotkeyId == InputHotkeyId)
         {
             ToggleMic();
+            handled = true;
+        }
+        else if (hotkeyId == OutputHotkeyId)
+        {
+            ToggleOutput();
             handled = true;
         }
 
@@ -336,33 +404,33 @@ public partial class MainWindow
 
         if (string.IsNullOrWhiteSpace(_settings.MicAId) || string.IsNullOrWhiteSpace(_settings.MicBId))
         {
-            SetStatus("Please select both Mic A and Mic B first.", InfoBarSeverity.Warning);
+            SetStatus("Please select both Input A and Input B first.", InfoBarSeverity.Warning);
             return;
         }
 
         if (_settings.MicAId == _settings.MicBId)
         {
-            SetStatus("Mic A and Mic B must be different devices.", InfoBarSeverity.Warning);
+            SetStatus("Input A and Input B must be different devices.", InfoBarSeverity.Warning);
             return;
         }
 
-        IReadOnlyList<AudioDeviceInfo> devices;
+        IReadOnlyList<AudioDeviceInfo> inputDevices;
         try
         {
-            devices = _audio.GetCaptureDevices();
+            inputDevices = _audio.GetCaptureDevices();
         }
         catch (Exception ex)
         {
-            SetStatus($"Cannot read microphone list: {ex.Message}", InfoBarSeverity.Error);
+            SetStatus($"Cannot read input device list: {ex.Message}", InfoBarSeverity.Error);
             return;
         }
 
-        var micAExists = devices.Any(d => d.Id == _settings.MicAId);
-        var micBExists = devices.Any(d => d.Id == _settings.MicBId);
+        var micAExists = inputDevices.Any(d => d.Id == _settings.MicAId);
+        var micBExists = inputDevices.Any(d => d.Id == _settings.MicBId);
 
         if (!micAExists || !micBExists)
         {
-            SetStatus("Selected mic is no longer available. Refresh devices and choose again.", InfoBarSeverity.Warning);
+            SetStatus("Selected input device is no longer available. Refresh devices and choose again.", InfoBarSeverity.Warning);
             return;
         }
 
@@ -371,7 +439,7 @@ public partial class MainWindow
 
         if (string.IsNullOrWhiteSpace(target))
         {
-            SetStatus("Target microphone is not set.", InfoBarSeverity.Warning);
+            SetStatus("Target input device is not set.", InfoBarSeverity.Warning);
             return;
         }
 
@@ -379,12 +447,12 @@ public partial class MainWindow
         {
             _audio.SetDefaultCaptureDevice(target);
 
-            var targetName = devices.FirstOrDefault(d => d.Id == target)?.Name ?? "Unknown device";
+            var targetName = inputDevices.FirstOrDefault(d => d.Id == target)?.Name ?? "Unknown device";
 
-            UpdateCurrentDefaultLabel(devices);
-            UpdateHomeSummary(devices);
+            UpdateCurrentDefaultInputLabel(inputDevices);
+            UpdateHomeSummary(knownInputDevices: inputDevices);
 
-            var successMessage = $"Switched to: {targetName}";
+            var successMessage = $"Switched input to: {targetName}";
 
             if (TryShowSwitchNotification(targetName, out var notificationError))
             {
@@ -401,42 +469,143 @@ public partial class MainWindow
         }
     }
 
-    private void UpdateCurrentDefaultLabel(IReadOnlyList<AudioDeviceInfo>? knownDevices = null)
+    private void ToggleOutput()
     {
-        var devices = knownDevices ?? _audio.GetCaptureDevices();
-        var currentId = _audio.GetDefaultCaptureDeviceId();
-        var currentName = devices.FirstOrDefault(d => d.Id == currentId)?.Name ?? "Unknown";
+        SyncOutputSelectionFromUi();
 
-        CurrentDefaultText.Text = $"Current default microphone: {currentName}";
-        HomeCurrentDefaultText.Text = currentName;
-    }
-
-    private void UpdateHomeSummary(IReadOnlyList<AudioDeviceInfo>? knownDevices = null)
-    {
-        var micAText = GetSelectedMicName(MicAComboBox, _settings.MicAId, knownDevices);
-        var micBText = GetSelectedMicName(MicBComboBox, _settings.MicBId, knownDevices);
-
-        HomeMicPairText.Text = $"{micAText} / {micBText}";
-        HomeHotkeySummaryText.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
-        HomeStartupSummaryText.Text = _settings.StartWithWindows ? "Enabled" : "Disabled";
-        HomeLastCheckedText.Text = _lastUpdateCheck.HasValue
-            ? $"Last checked: {_lastUpdateCheck.Value:dd.MM.yyyy H:mm:ss}"
-            : "Last checked: --";
-
-        if (knownDevices != null)
+        if (string.IsNullOrWhiteSpace(_settings.OutputAId) || string.IsNullOrWhiteSpace(_settings.OutputBId))
         {
-            HomeDeviceCountText.Text = $"{knownDevices.Count} devices detected";
+            SetStatus("Please select both Output A and Output B first.", InfoBarSeverity.Warning);
+            return;
+        }
+
+        if (_settings.OutputAId == _settings.OutputBId)
+        {
+            SetStatus("Output A and Output B must be different devices.", InfoBarSeverity.Warning);
+            return;
+        }
+
+        IReadOnlyList<AudioDeviceInfo> outputDevices;
+        try
+        {
+            outputDevices = _audio.GetRenderDevices();
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Cannot read output device list: {ex.Message}", InfoBarSeverity.Error);
+            return;
+        }
+
+        var outputAExists = outputDevices.Any(d => d.Id == _settings.OutputAId);
+        var outputBExists = outputDevices.Any(d => d.Id == _settings.OutputBId);
+
+        if (!outputAExists || !outputBExists)
+        {
+            SetStatus("Selected output device is no longer available. Refresh devices and choose again.", InfoBarSeverity.Warning);
+            return;
+        }
+
+        var current = _audio.GetDefaultRenderDeviceId();
+        var target = current == _settings.OutputAId ? _settings.OutputBId : _settings.OutputAId;
+
+        if (string.IsNullOrWhiteSpace(target))
+        {
+            SetStatus("Target output device is not set.", InfoBarSeverity.Warning);
             return;
         }
 
         try
         {
-            HomeDeviceCountText.Text = $"{_audio.GetCaptureDevices().Count} devices detected";
+            _audio.SetDefaultRenderDevice(target);
+
+            var targetName = outputDevices.FirstOrDefault(d => d.Id == target)?.Name ?? "Unknown device";
+
+            UpdateCurrentDefaultOutputLabel(outputDevices);
+            UpdateHomeSummary(knownOutputDevices: outputDevices);
+
+            var successMessage = $"Switched output to: {targetName}";
+
+            if (TryShowSwitchNotification(targetName, out var notificationError))
+            {
+                SetStatus(successMessage, InfoBarSeverity.Success);
+            }
+            else
+            {
+                SetStatus($"{successMessage}. Notification failed: {notificationError}", InfoBarSeverity.Warning);
+            }
         }
-        catch
+        catch (Exception ex)
         {
-            HomeDeviceCountText.Text = "Device list unavailable";
+            SetStatus($"Switch failed: {ex.Message}", InfoBarSeverity.Error);
         }
+    }
+
+    private void UpdateCurrentDefaultInputLabel(IReadOnlyList<AudioDeviceInfo>? knownInputDevices = null)
+    {
+        var devices = knownInputDevices ?? _audio.GetCaptureDevices();
+        var currentId = _audio.GetDefaultCaptureDeviceId();
+        var currentName = devices.FirstOrDefault(d => d.Id == currentId)?.Name ?? "Unknown";
+
+        CurrentDefaultText.Text = $"Current default input: {currentName}";
+    }
+
+    private void UpdateCurrentDefaultOutputLabel(IReadOnlyList<AudioDeviceInfo>? knownOutputDevices = null)
+    {
+        var devices = knownOutputDevices ?? _audio.GetRenderDevices();
+        var currentId = _audio.GetDefaultRenderDeviceId();
+        var currentName = devices.FirstOrDefault(d => d.Id == currentId)?.Name ?? "Unknown";
+
+        CurrentDefaultOutputText.Text = $"Current default output: {currentName}";
+    }
+
+    private void UpdateHomeSummary(
+        IReadOnlyList<AudioDeviceInfo>? knownInputDevices = null,
+        IReadOnlyList<AudioDeviceInfo>? knownOutputDevices = null)
+    {
+        var micAText = GetSelectedDeviceName(MicAComboBox, _settings.MicAId, knownInputDevices);
+        var micBText = GetSelectedDeviceName(MicBComboBox, _settings.MicBId, knownInputDevices);
+        var outputAText = GetSelectedDeviceName(OutputAComboBox, _settings.OutputAId, knownOutputDevices);
+        var outputBText = GetSelectedDeviceName(OutputBComboBox, _settings.OutputBId, knownOutputDevices);
+
+        HomeMicPairText.Text = $"{micAText} / {micBText}";
+        HomeOutputPairText.Text = $"{outputAText} / {outputBText}";
+        HomeHotkeySummaryText.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
+        HomeOutputHotkeySummaryText.Text = FormatHotkey(_settings.OutputHotkeyModifiers, _settings.OutputHotkeyKey);
+        HomeOptionsSummaryText.Text = _settings.StartWithWindows ? "Startup enabled" : "Startup disabled";
+        HomeLastCheckedText.Text = _lastUpdateCheck.HasValue
+            ? $"Last checked: {_lastUpdateCheck.Value:dd.MM.yyyy H:mm:ss}"
+            : "Last checked: --";
+
+        int? inputCount = knownInputDevices?.Count;
+        int? outputCount = knownOutputDevices?.Count;
+
+        if (!inputCount.HasValue)
+        {
+            try
+            {
+                inputCount = _audio.GetCaptureDevices().Count;
+            }
+            catch
+            {
+                inputCount = null;
+            }
+        }
+
+        if (!outputCount.HasValue)
+        {
+            try
+            {
+                outputCount = _audio.GetRenderDevices().Count;
+            }
+            catch
+            {
+                outputCount = null;
+            }
+        }
+
+        HomeDeviceCountText.Text = inputCount.HasValue && outputCount.HasValue
+            ? $"{inputCount.Value} input / {outputCount.Value} output devices"
+            : "Device list unavailable";
     }
 
     private void SetUpdateCardState(
@@ -542,7 +711,10 @@ public partial class MainWindow
         }
     }
 
-    private string GetSelectedMicName(System.Windows.Controls.ComboBox comboBox, string? configuredId, IReadOnlyList<AudioDeviceInfo>? knownDevices)
+    private string GetSelectedDeviceName(
+        System.Windows.Controls.ComboBox comboBox,
+        string? configuredId,
+        IReadOnlyList<AudioDeviceInfo>? knownDevices)
     {
         if (comboBox.SelectedItem is AudioDeviceInfo selectedDevice && !string.IsNullOrWhiteSpace(selectedDevice.Name))
         {
@@ -591,7 +763,7 @@ public partial class MainWindow
             }
         }
 
-        return "Input changer";
+        return "Input";
     }
 
     private SymbolRegular GetCurrentPageSymbol()
@@ -611,7 +783,7 @@ public partial class MainWindow
         return SwitcherTabControl.SelectedIndex switch
         {
             1 => "output",
-            2 => "system",
+            2 => "options",
             _ => "input"
         };
     }
@@ -626,6 +798,7 @@ public partial class MainWindow
             "nextup" => SymbolRegular.MusicNote220,
             "lockkeys" => SymbolRegular.LockClosed20,
             "visualizer" => SymbolRegular.DataLine20,
+            "options" => SymbolRegular.Settings20,
             "system" => SymbolRegular.Settings20,
             "about" => SymbolRegular.Info20,
             _ => SymbolRegular.Grid20
@@ -638,6 +811,7 @@ public partial class MainWindow
         {
             "media" => "input",
             "widget" => "output",
+            "system" => "options",
             _ => tag.ToLowerInvariant()
         };
     }
@@ -665,6 +839,7 @@ public partial class MainWindow
         SwitcherTabControl.SelectedIndex = tag.ToLowerInvariant() switch
         {
             "output" => 1,
+            "options" => 2,
             "system" => 2,
             _ => 0
         };
@@ -675,7 +850,7 @@ public partial class MainWindow
 
     private void ShowSettingsWindow()
     {
-        SelectSidebarTag("system");
+        SelectSidebarTag("options");
         Show();
 
         if (WindowState == WindowState.Minimized)
@@ -699,14 +874,15 @@ public partial class MainWindow
         return tag switch
         {
             "home" => "Home",
-            "media" => "Input changer",
-            "input" => "Input changer",
-            "widget" => "Output changer",
-            "output" => "Output changer",
+            "media" => "Input",
+            "input" => "Input",
+            "widget" => "Output",
+            "output" => "Output",
             "nextup" => "Next Up Flyout",
             "lockkeys" => "Lock Keys Flyout",
             "visualizer" => "Taskbar Visualizer",
-            "system" => "System",
+            "options" => "Options",
+            "system" => "Options",
             _ => "Module"
         };
     }
@@ -728,7 +904,7 @@ public partial class MainWindow
         }
     }
 
-    private void CaptureHotkey()
+    private void CaptureInputHotkey()
     {
         var captureWindow = new HotkeyCaptureWindow
         {
@@ -744,8 +920,28 @@ public partial class MainWindow
         _settings.HotkeyModifiers = captureWindow.Modifiers;
         _settings.HotkeyKey = captureWindow.Key;
 
-        HotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
-        SaveSettings($"Hotkey saved automatically: {HotkeyTextBox.Text}");
+        InputHotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
+        SaveSettings($"Input hotkey saved automatically: {InputHotkeyTextBox.Text}");
+    }
+
+    private void CaptureOutputHotkey()
+    {
+        var captureWindow = new HotkeyCaptureWindow
+        {
+            Owner = this
+        };
+
+        var result = captureWindow.ShowDialog();
+        if (result != true)
+        {
+            return;
+        }
+
+        _settings.OutputHotkeyModifiers = captureWindow.Modifiers;
+        _settings.OutputHotkeyKey = captureWindow.Key;
+
+        OutputHotkeyTextBox.Text = FormatHotkey(_settings.OutputHotkeyModifiers, _settings.OutputHotkeyKey);
+        SaveSettings($"Output hotkey saved automatically: {OutputHotkeyTextBox.Text}");
     }
 
     private static string FormatHotkey(int mods, int key)
@@ -815,7 +1011,8 @@ public partial class MainWindow
     {
         if (_windowHandle != IntPtr.Zero)
         {
-            NativeHotkey.UnregisterHotKey(_windowHandle, HotkeyId);
+            NativeHotkey.UnregisterHotKey(_windowHandle, InputHotkeyId);
+            NativeHotkey.UnregisterHotKey(_windowHandle, OutputHotkeyId);
         }
 
         if (_hwndSource != null)
@@ -858,12 +1055,19 @@ public partial class MainWindow
 
     private void SyncMicSelectionFromUi()
     {
-        _settings.MicAId = ResolveSelectedMicId(MicAComboBox);
-        _settings.MicBId = ResolveSelectedMicId(MicBComboBox);
+        _settings.MicAId = ResolveSelectedDeviceId(MicAComboBox);
+        _settings.MicBId = ResolveSelectedDeviceId(MicBComboBox);
         UpdateHomeSummary();
     }
 
-    private static string? ResolveSelectedMicId(System.Windows.Controls.ComboBox comboBox)
+    private void SyncOutputSelectionFromUi()
+    {
+        _settings.OutputAId = ResolveSelectedDeviceId(OutputAComboBox);
+        _settings.OutputBId = ResolveSelectedDeviceId(OutputBComboBox);
+        UpdateHomeSummary();
+    }
+
+    private static string? ResolveSelectedDeviceId(System.Windows.Controls.ComboBox comboBox)
     {
         if (comboBox.SelectedValue is string selectedValue && !string.IsNullOrWhiteSpace(selectedValue))
         {
@@ -889,6 +1093,18 @@ public partial class MainWindow
     private void MicSelection_OnChanged(object sender, SelectionChangedEventArgs e)
     {
         SyncMicSelectionFromUi();
+
+        if (!_autoSaveEnabled || _isApplyingSettings)
+        {
+            return;
+        }
+
+        SaveSettings();
+    }
+
+    private void OutputSelection_OnChanged(object sender, SelectionChangedEventArgs e)
+    {
+        SyncOutputSelectionFromUi();
 
         if (!_autoSaveEnabled || _isApplyingSettings)
         {
@@ -947,8 +1163,9 @@ public partial class MainWindow
             case "widget":
                 ShowSwitcherTab("output");
                 break;
+            case "options":
             case "system":
-                ShowSwitcherTab("system");
+                ShowSwitcherTab("options");
                 break;
             default:
                 ShowPlaceholderPage(tag);
@@ -969,9 +1186,14 @@ public partial class MainWindow
         SelectSidebarTag("input");
     }
 
-    private void HomeSystemCardButton_OnClick(object sender, RoutedEventArgs e)
+    private void HomeOutputCardButton_OnClick(object sender, RoutedEventArgs e)
     {
-        SelectSidebarTag("system");
+        SelectSidebarTag("output");
+    }
+
+    private void HomeOptionsCardButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        SelectSidebarTag("options");
     }
 
     private void HomePlaceholderCardButton_OnClick(object sender, RoutedEventArgs e)
@@ -1033,7 +1255,7 @@ public partial class MainWindow
 
     private void AboutOpenSystemButton_OnClick(object sender, RoutedEventArgs e)
     {
-        SelectSidebarTag("system");
+        SelectSidebarTag("options");
     }
 
     private void AboutBackHomeButton_OnClick(object sender, RoutedEventArgs e)
@@ -1051,9 +1273,19 @@ public partial class MainWindow
         ToggleMic();
     }
 
-    private void CaptureHotkeyButton_OnClick(object sender, RoutedEventArgs e)
+    private void SwitchOutputNowButton_OnClick(object sender, RoutedEventArgs e)
     {
-        CaptureHotkey();
+        ToggleOutput();
+    }
+
+    private void CaptureInputHotkeyButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        CaptureInputHotkey();
+    }
+
+    private void CaptureOutputHotkeyButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        CaptureOutputHotkey();
     }
 
     private void AppNotifyIcon_OnLeftDoubleClick(object sender, RoutedEventArgs e)
@@ -1069,6 +1301,11 @@ public partial class MainWindow
     private void TraySwitchNowMenuItem_OnClick(object sender, RoutedEventArgs e)
     {
         ToggleMic();
+    }
+
+    private void TraySwitchOutputNowMenuItem_OnClick(object sender, RoutedEventArgs e)
+    {
+        ToggleOutput();
     }
 
     private void TrayExitMenuItem_OnClick(object sender, RoutedEventArgs e)
