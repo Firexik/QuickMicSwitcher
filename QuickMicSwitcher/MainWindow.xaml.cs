@@ -61,6 +61,7 @@ public partial class MainWindow
     private IntPtr _windowHandle;
 
     private MainSection _currentSection = MainSection.Home;
+    private string _currentSidebarTag = "home";
     private bool _allowExit;
     private bool _isUpdateCheckInProgress;
     private bool _isApplyingSettings;
@@ -564,7 +565,7 @@ public partial class MainWindow
 
     private void UpdatePageTitle()
     {
-        WindowTitleBar.Title = _currentSection switch
+        var title = _currentSection switch
         {
             MainSection.Home => "Home",
             MainSection.Switcher => GetSelectedSwitcherTabTitle(),
@@ -573,6 +574,12 @@ public partial class MainWindow
                 : PlaceholderTitleText.Text,
             MainSection.About => "About",
             _ => "QuickMicSwitcher"
+        };
+
+        WindowTitleBar.Title = title;
+        WindowTitleBar.Icon = new SymbolIcon
+        {
+            Symbol = GetCurrentPageSymbol()
         };
     }
 
@@ -588,6 +595,54 @@ public partial class MainWindow
         }
 
         return "Input changer";
+    }
+
+    private SymbolRegular GetCurrentPageSymbol()
+    {
+        return _currentSection switch
+        {
+            MainSection.Home => SymbolRegular.Home20,
+            MainSection.Switcher => GetSidebarTagSymbol(GetSelectedSwitcherTabTag()),
+            MainSection.Placeholder => GetSidebarTagSymbol(_currentSidebarTag),
+            MainSection.About => SymbolRegular.Info20,
+            _ => SymbolRegular.Home20
+        };
+    }
+
+    private string GetSelectedSwitcherTabTag()
+    {
+        return SwitcherTabControl.SelectedIndex switch
+        {
+            1 => "output",
+            2 => "system",
+            _ => "input"
+        };
+    }
+
+    private static SymbolRegular GetSidebarTagSymbol(string tag)
+    {
+        return NormalizeSidebarTag(tag) switch
+        {
+            "home" => SymbolRegular.Home20,
+            "input" => SymbolRegular.Mic20,
+            "output" => SymbolRegular.Desktop20,
+            "nextup" => SymbolRegular.MusicNote220,
+            "lockkeys" => SymbolRegular.LockClosed20,
+            "visualizer" => SymbolRegular.DataLine20,
+            "system" => SymbolRegular.Settings20,
+            "about" => SymbolRegular.Info20,
+            _ => SymbolRegular.Grid20
+        };
+    }
+
+    private static string NormalizeSidebarTag(string tag)
+    {
+        return tag.ToLowerInvariant() switch
+        {
+            "media" => "input",
+            "widget" => "output",
+            _ => tag.ToLowerInvariant()
+        };
     }
 
     private void UpdateSwitcherPageHeader()
@@ -630,6 +685,7 @@ public partial class MainWindow
             _ => 0
         };
 
+        _currentSidebarTag = NormalizeSidebarTag(tag);
         UpdateSwitcherPageHeader();
         UpdatePageTitle();
     }
@@ -893,6 +949,7 @@ public partial class MainWindow
             return;
         }
 
+        _currentSidebarTag = NormalizeSidebarTag(tag);
         SetAboutButtonActive(false);
 
         switch (tag)
@@ -920,6 +977,7 @@ public partial class MainWindow
     private void AboutNavButton_OnClick(object sender, RoutedEventArgs e)
     {
         SidebarNavListBox.SelectedItem = null;
+        _currentSidebarTag = "about";
         SetAboutButtonActive(true);
         ShowSection(MainSection.About);
     }

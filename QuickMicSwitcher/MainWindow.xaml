@@ -229,7 +229,6 @@
                 <Grid Margin="16,12,12,12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
@@ -259,26 +258,17 @@
                                        FontWeight="SemiBold"
                                        Text="QuickMicSwitcher" />
                             <TextBlock x:Name="SidebarVersionText"
-                                       Margin="8,1,0,0"
+                                       Margin="8,3,0,0"
+                                       VerticalAlignment="Center"
                                        Foreground="#A4A8B2"
                                        FontSize="11"
                                        Text="v1.0.0" />
                         </StackPanel>
                     </StackPanel>
 
-                    <StackPanel Grid.Row="1" Margin="0,18,0,12">
-                        <Button x:Name="SidebarBackButton"
-                                Style="{StaticResource SidebarGlyphButtonStyle}"
-                                Click="SidebarBackButton_OnClick"
-                                Content="←" />
-                        <Button x:Name="SidebarMenuButton"
-                                Style="{StaticResource SidebarGlyphButtonStyle}"
-                                Click="SidebarMenuButton_OnClick"
-                                Content="≡" />
-                    </StackPanel>
-
                     <ListBox x:Name="SidebarNavListBox"
-                             Grid.Row="2"
+                             Grid.Row="1"
+                             Margin="0,14,0,0"
                              Background="Transparent"
                              BorderThickness="0"
                              Foreground="#ECEEF4"
@@ -365,7 +355,7 @@
                     </ListBox>
 
                     <Button x:Name="AboutNavButton"
-                            Grid.Row="3"
+                            Grid.Row="2"
                             Margin="0,8,0,0"
                             Style="{StaticResource QuickActionButtonStyle}"
                             HorizontalContentAlignment="Left"
@@ -473,7 +463,7 @@
                                             Style="{StaticResource HomeInlineLinkButtonStyle}"
                                             Click="HomeViewUpdatesButton_OnClick">
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock FontSize="28"
+                                            <TextBlock FontSize="22"
                                                        FontWeight="SemiBold"
                                                        Foreground="#F2F4F8"
                                                        Text="View Updates" />
@@ -510,7 +500,7 @@
 
                                             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock x:Name="HomeUpdateStateText"
-                                                           FontSize="30"
+                                                           FontSize="22"
                                                            FontWeight="SemiBold"
                                                            Foreground="#F2F4F8"
                                                            Text="Check updates" />
