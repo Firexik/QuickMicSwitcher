@@ -16,6 +16,12 @@ namespace QuickMicSwitcher;
 
 public partial class MainWindow
 {
+    private enum MainSection
+    {
+        Home,
+        Switcher
+    }
+
     private const int HotkeyId = 0xBEEF;
 
     private readonly AudioDeviceService _audio = new();
@@ -45,8 +51,12 @@ public partial class MainWindow
         MicAComboBox.SelectionChanged += (_, _) => SyncMicSelectionFromUi();
         MicBComboBox.SelectionChanged += (_, _) => SyncMicSelectionFromUi();
 
+        StartWithWindowsToggle.Checked += StartWithWindowsToggle_OnChanged;
+        StartWithWindowsToggle.Unchecked += StartWithWindowsToggle_OnChanged;
+
         _appIcon = LoadApplicationIcon();
         ApplyWindowIcon();
+        ShowSection(MainSection.Home);
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -71,6 +81,7 @@ public partial class MainWindow
             ApplyStartupSetting();
             RegisterHotkeyFromSettings();
             UpdateCurrentDefaultLabel();
+            UpdateHomeSummary();
 
             SetStatus("Ready. App is running in tray and listening for hotkey.", InfoBarSeverity.Informational);
         }
@@ -158,6 +169,7 @@ public partial class MainWindow
         SyncMicSelectionFromUi();
 
         UpdateCurrentDefaultLabel(devices);
+        UpdateHomeSummary(devices);
 
         if (devices.Count == 0)
         {
@@ -172,6 +184,7 @@ public partial class MainWindow
     {
         StartWithWindowsToggle.IsChecked = _settings.StartWithWindows;
         HotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
+        UpdateHomeSummary();
     }
 
     private void SaveSettings()
@@ -182,6 +195,7 @@ public partial class MainWindow
 
         _store.Save(_settings);
         ApplyStartupSetting();
+        UpdateHomeSummary();
 
         if (RegisterHotkeyFromSettings())
         {
@@ -257,6 +271,7 @@ public partial class MainWindow
             SetStatus(errorMessage, InfoBarSeverity.Error);
             return;
         }
+
         var micAExists = devices.Any(d => d.Id == _settings.MicAId);
         var micBExists = devices.Any(d => d.Id == _settings.MicBId);
 
@@ -284,6 +299,7 @@ public partial class MainWindow
             var targetName = devices.FirstOrDefault(d => d.Id == target)?.Name ?? "Unknown device";
 
             UpdateCurrentDefaultLabel(devices);
+            UpdateHomeSummary(devices);
 
             var successMessage = $"Switched to: {targetName}";
 
@@ -309,11 +325,59 @@ public partial class MainWindow
         var currentId = _audio.GetDefaultCaptureDeviceId();
         var currentName = devices.FirstOrDefault(d => d.Id == currentId)?.Name ?? "Unknown";
 
-        CurrentDefaultText.Text = $"Current default microphone: {currentName}";
+        var text = $"Current default microphone: {currentName}";
+        CurrentDefaultText.Text = text;
+        HomeCurrentDefaultText.Text = text;
+    }
+
+    private void UpdateHomeSummary(IReadOnlyList<AudioDeviceInfo>? knownDevices = null)
+    {
+        var micAText = GetSelectedMicName(MicAComboBox, _settings.MicAId, knownDevices);
+        var micBText = GetSelectedMicName(MicBComboBox, _settings.MicBId, knownDevices);
+
+        HomeMicPairText.Text = $"Mic pair: {micAText} -> {micBText}";
+        HomeHotkeySummaryText.Text = $"Hotkey: {FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey)}";
+        HomeStartupSummaryText.Text = $"Run on startup: {(_settings.StartWithWindows ? "On" : "Off")}";
+    }
+
+    private string GetSelectedMicName(System.Windows.Controls.ComboBox comboBox, string? configuredId, IReadOnlyList<AudioDeviceInfo>? knownDevices)
+    {
+        if (comboBox.SelectedItem is AudioDeviceInfo selectedDevice && !string.IsNullOrWhiteSpace(selectedDevice.Name))
+        {
+            return selectedDevice.Name;
+        }
+
+        return ResolveDeviceName(configuredId, knownDevices);
+    }
+
+    private static string ResolveDeviceName(string? deviceId, IReadOnlyList<AudioDeviceInfo>? knownDevices)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId))
+        {
+            return "Not selected";
+        }
+
+        var deviceName = knownDevices?.FirstOrDefault(d => d.Id == deviceId)?.Name;
+        return string.IsNullOrWhiteSpace(deviceName) ? "Missing device" : deviceName;
+    }
+
+    private void ShowSection(MainSection section)
+    {
+        var showHome = section == MainSection.Home;
+
+        HomePagePanel.Visibility = showHome ? Visibility.Visible : Visibility.Collapsed;
+        SwitcherPagePanel.Visibility = showHome ? Visibility.Collapsed : Visibility.Visible;
+
+        HomeNavButton.Appearance = showHome ? ControlAppearance.Primary : ControlAppearance.Secondary;
+        SwitcherNavButton.Appearance = showHome ? ControlAppearance.Secondary : ControlAppearance.Primary;
+
+        WindowSubtitleText.Text = showHome ? "Home dashboard" : "Microphone switcher settings";
     }
 
     private void ShowSettingsWindow()
     {
+        ShowSection(MainSection.Switcher);
+
         Show();
 
         if (WindowState == WindowState.Minimized)
@@ -341,6 +405,7 @@ public partial class MainWindow
         _settings.HotkeyKey = captureWindow.Key;
 
         HotkeyTextBox.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
+        UpdateHomeSummary();
 
         if (RegisterHotkeyFromSettings())
         {
@@ -458,17 +523,9 @@ public partial class MainWindow
 
     private void SyncMicSelectionFromUi()
     {
-        var selectedMicA = ResolveSelectedMicId(MicAComboBox);
-        if (!string.IsNullOrWhiteSpace(selectedMicA))
-        {
-            _settings.MicAId = selectedMicA;
-        }
-
-        var selectedMicB = ResolveSelectedMicId(MicBComboBox);
-        if (!string.IsNullOrWhiteSpace(selectedMicB))
-        {
-            _settings.MicBId = selectedMicB;
-        }
+        _settings.MicAId = ResolveSelectedMicId(MicAComboBox);
+        _settings.MicBId = ResolveSelectedMicId(MicBComboBox);
+        UpdateHomeSummary();
     }
 
     private static string? ResolveSelectedMicId(System.Windows.Controls.ComboBox comboBox)
@@ -479,6 +536,27 @@ public partial class MainWindow
         }
 
         return comboBox.SelectedItem is AudioDeviceInfo device ? device.Id : null;
+    }
+
+    private void StartWithWindowsToggle_OnChanged(object sender, RoutedEventArgs e)
+    {
+        _settings.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
+        UpdateHomeSummary();
+    }
+
+    private void HomeNavButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        ShowSection(MainSection.Home);
+    }
+
+    private void SwitcherNavButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        ShowSection(MainSection.Switcher);
+    }
+
+    private void HomeSwitchNowButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        ToggleMic();
     }
 
     private void RefreshDevicesButton_OnClick(object sender, RoutedEventArgs e)

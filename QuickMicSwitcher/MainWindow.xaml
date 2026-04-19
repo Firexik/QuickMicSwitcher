@@ -7,14 +7,14 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  mc:Ignorable="d"
                  Title="Quick Mic Switcher"
-                 Width="920"
-                 Height="700"
-                 MinWidth="760"
-                 MinHeight="620"
+                 Width="1080"
+                 Height="740"
+                 MinWidth="940"
+                 MinHeight="640"
                  WindowStartupLocation="CenterScreen"
                  WindowBackdropType="Mica"
                  ExtendsContentIntoTitleBar="True">
-    <Grid Margin="24">
+    <Grid Margin="18">
         <Grid.Resources>
             <Style x:Key="TrayMenuIconStyle" TargetType="ui:SymbolIcon">
                 <Setter Property="Width" Value="16" />
@@ -23,19 +23,24 @@
                 <Setter Property="HorizontalAlignment" Value="Center" />
                 <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
+
+            <Style x:Key="SidebarNavButtonStyle" TargetType="ui:Button">
+                <Setter Property="Margin" Value="0,0,0,8" />
+                <Setter Property="Padding" Value="12,10" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="Appearance" Value="Secondary" />
+            </Style>
         </Grid.Resources>
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
         <tray:NotifyIcon x:Name="AppNotifyIcon"
-                         Grid.Row="0"
+                         Grid.ColumnSpan="3"
                          FocusOnLeftClick="False"
                          MenuOnRightClick="True"
                          TooltipText="Quick Mic Switcher"
@@ -68,163 +73,339 @@
             </tray:NotifyIcon.Menu>
         </tray:NotifyIcon>
 
-        <StackPanel Grid.Row="0">
-            <ui:TitleBar x:Name="WindowTitleBar" Title="Quick Mic Switcher" />
-            <TextBlock Margin="0,8,0,0"
-                       Opacity="0.75"
-                       Text="Fluent Windows 11 panel powered by WPF UI" />
-        </StackPanel>
-
-        <ui:Card Grid.Row="1" Margin="0,16,0,0" Padding="20">
+        <ui:Card Grid.Column="0" Padding="14">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Row="0"
-                           Grid.ColumnSpan="2"
-                           Margin="0,0,0,12"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           Text="Microphone pairing" />
-
-                <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,12,6" Opacity="0.8" Text="Mic A" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Margin="12,0,0,6" Opacity="0.8" Text="Mic B" />
-
-                <ComboBox x:Name="MicAComboBox"
-                          Grid.Row="2"
-                          Grid.Column="0"
-                          Margin="0,0,12,0"
-                          DisplayMemberPath="Name"
-                          SelectedValuePath="Id" />
-                <ComboBox x:Name="MicBComboBox"
-                          Grid.Row="2"
-                          Grid.Column="1"
-                          Margin="12,0,0,0"
-                          DisplayMemberPath="Name"
-                          SelectedValuePath="Id" />
-
-                <StackPanel Grid.Row="3"
-                            Grid.ColumnSpan="2"
-                            Margin="0,14,0,0"
-                            Orientation="Horizontal">
-                    <ui:Button x:Name="RefreshDevicesButton"
-                               Appearance="Secondary"
-                               Click="RefreshDevicesButton_OnClick"
-                               Content="Refresh devices" />
-                    <ui:Button x:Name="SwitchNowButton"
-                               Margin="12,0,0,0"
-                               Appearance="Primary"
-                               Click="SwitchNowButton_OnClick"
-                               Content="Switch now" />
+                <StackPanel Grid.Row="0" Margin="4,4,4,16">
+                    <TextBlock FontSize="20"
+                               FontWeight="SemiBold"
+                               Text="Quick Mic Switcher" />
+                    <TextBlock Margin="0,6,0,0"
+                               Opacity="0.72"
+                               TextWrapping="Wrap"
+                               Text="Sidebar is ready for future modules." />
                 </StackPanel>
 
-                <TextBlock x:Name="CurrentDefaultText"
-                           Grid.Row="4"
-                           Grid.ColumnSpan="2"
-                           Margin="0,14,0,0"
-                           FontWeight="SemiBold"
-                           Text="Current default microphone: Unknown" />
-            </Grid>
-        </ui:Card>
-
-        <ui:Card Grid.Row="2" Margin="0,16,0,0" Padding="20">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="190" />
-                </Grid.ColumnDefinitions>
-
-                <TextBlock Grid.Row="0"
-                           Grid.ColumnSpan="2"
-                           Margin="0,0,0,12"
-                           FontSize="18"
-                           FontWeight="SemiBold"
-                           Text="Global hotkey" />
-
-                <TextBox x:Name="HotkeyTextBox"
-                         Grid.Row="1"
-                         Grid.Column="0"
-                         Margin="0,0,12,0"
-                         IsReadOnly="True" />
-
-                <ui:Button x:Name="CaptureHotkeyButton"
+                <ui:Button x:Name="HomeNavButton"
                            Grid.Row="1"
-                           Grid.Column="1"
-                           Appearance="Secondary"
-                           Click="CaptureHotkeyButton_OnClick"
-                           Content="Capture hotkey" />
+                           Style="{StaticResource SidebarNavButtonStyle}"
+                           Click="HomeNavButton_OnClick">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Width="18"
+                                       Height="18"
+                                       FontSize="18"
+                                       Symbol="Home20" />
+                        <TextBlock Margin="10,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Text="Home" />
+                    </StackPanel>
+                </ui:Button>
 
-                <TextBlock Grid.Row="2"
-                           Grid.ColumnSpan="2"
-                           Margin="0,12,0,0"
-                           Opacity="0.75"
-                           Text="Tip: Ctrl+Alt+M is usually conflict-free for keyboard and mouse macros." />
+                <ui:Button x:Name="SwitcherNavButton"
+                           Grid.Row="2"
+                           Style="{StaticResource SidebarNavButtonStyle}"
+                           Click="SwitcherNavButton_OnClick">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Width="18"
+                                       Height="18"
+                                       FontSize="18"
+                                       Symbol="MicSync20" />
+                        <TextBlock Margin="10,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Text="Microphone switcher" />
+                    </StackPanel>
+                </ui:Button>
+
+                <ui:Card Grid.Row="4" Padding="12">
+                    <StackPanel>
+                        <TextBlock FontWeight="SemiBold"
+                                   Text="Planned" />
+                        <TextBlock Margin="0,6,0,0"
+                                   Opacity="0.72"
+                                   TextWrapping="Wrap"
+                                   Text="This sidebar will host new tools as the app grows." />
+                    </StackPanel>
+                </ui:Card>
             </Grid>
         </ui:Card>
 
-        <ui:Card Grid.Row="3" Margin="0,16,0,0" Padding="20">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" Grid.Column="0" FontSize="18" FontWeight="SemiBold" Text="Run on startup" />
-                <TextBlock Grid.Row="1"
-                           Grid.Column="0"
+            <StackPanel Grid.Row="0">
+                <ui:TitleBar x:Name="WindowTitleBar" Title="Quick Mic Switcher" />
+                <TextBlock x:Name="WindowSubtitleText"
                            Margin="0,8,0,0"
                            Opacity="0.75"
-                           Text="Keep Quick Mic Switcher active after sign in." />
+                           Text="Home dashboard" />
+            </StackPanel>
 
-                <ui:ToggleSwitch x:Name="StartWithWindowsToggle"
-                                 Grid.Row="0"
-                                 Grid.Column="1"
-                                 Grid.RowSpan="2"
-                                 Margin="16,0,0,0"
-                                 HorizontalAlignment="Right"
-                                 VerticalAlignment="Center"
-                                 OffContent="Off"
-                                 OnContent="On" />
+            <Grid Grid.Row="1" Margin="0,14,0,0">
+                <Grid x:Name="HomePagePanel">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <ui:Card Padding="22">
+                                <StackPanel>
+                                    <TextBlock FontSize="24"
+                                               FontWeight="SemiBold"
+                                               Text="Homepage" />
+                                    <TextBlock Margin="0,10,0,0"
+                                               Opacity="0.78"
+                                               TextWrapping="Wrap"
+                                               Text="Quick overview of your setup with instant access to microphone switching." />
+                                </StackPanel>
+                            </ui:Card>
+
+                            <ui:Card Margin="0,14,0,0" Padding="20">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock FontSize="18"
+                                                   FontWeight="SemiBold"
+                                                   Text="Current default microphone" />
+                                        <TextBlock x:Name="HomeCurrentDefaultText"
+                                                   Margin="0,8,0,0"
+                                                   FontWeight="SemiBold"
+                                                   Text="Current default microphone: Unknown" />
+                                        <TextBlock Margin="0,8,0,0"
+                                                   Opacity="0.72"
+                                                   TextWrapping="Wrap"
+                                                   Text="Use quick switch to toggle between Mic A and Mic B instantly." />
+                                    </StackPanel>
+
+                                    <ui:Button x:Name="HomeSwitchNowButton"
+                                               Grid.Column="1"
+                                               Margin="16,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Appearance="Primary"
+                                               Click="HomeSwitchNowButton_OnClick"
+                                               Content="Switch now" />
+                                </Grid>
+                            </ui:Card>
+
+                            <ui:Card Margin="0,14,0,0" Padding="20">
+                                <StackPanel>
+                                    <TextBlock FontSize="18"
+                                               FontWeight="SemiBold"
+                                               Text="Configuration summary" />
+                                    <TextBlock x:Name="HomeMicPairText"
+                                               Margin="0,10,0,0"
+                                               Text="Mic pair: not selected" />
+                                    <TextBlock x:Name="HomeHotkeySummaryText"
+                                               Margin="0,6,0,0"
+                                               Text="Hotkey: Not set" />
+                                    <TextBlock x:Name="HomeStartupSummaryText"
+                                               Margin="0,6,0,0"
+                                               Text="Run on startup: Off" />
+                                </StackPanel>
+                            </ui:Card>
+
+                            <ui:Card Margin="0,14,0,0" Padding="20">
+                                <StackPanel>
+                                    <TextBlock FontSize="18"
+                                               FontWeight="SemiBold"
+                                               Text="Coming soon" />
+                                    <TextBlock Margin="0,10,0,0"
+                                               Opacity="0.78"
+                                               TextWrapping="Wrap"
+                                               Text="- Additional audio workflows" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Opacity="0.78"
+                                               TextWrapping="Wrap"
+                                               Text="- More automation and quality-of-life tools" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Opacity="0.78"
+                                               TextWrapping="Wrap"
+                                               Text="- Expanded hotkey and routing options" />
+                                </StackPanel>
+                            </ui:Card>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <Grid x:Name="SwitcherPagePanel" Visibility="Collapsed">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <ui:Card Padding="20">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Row="0"
+                                               Grid.ColumnSpan="2"
+                                               Margin="0,0,0,12"
+                                               FontSize="18"
+                                               FontWeight="SemiBold"
+                                               Text="Microphone pairing" />
+
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="0"
+                                               Margin="0,0,12,6"
+                                               Opacity="0.8"
+                                               Text="Mic A" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="1"
+                                               Margin="12,0,0,6"
+                                               Opacity="0.8"
+                                               Text="Mic B" />
+
+                                    <ComboBox x:Name="MicAComboBox"
+                                              Grid.Row="2"
+                                              Grid.Column="0"
+                                              Margin="0,0,12,0"
+                                              DisplayMemberPath="Name"
+                                              SelectedValuePath="Id" />
+                                    <ComboBox x:Name="MicBComboBox"
+                                              Grid.Row="2"
+                                              Grid.Column="1"
+                                              Margin="12,0,0,0"
+                                              DisplayMemberPath="Name"
+                                              SelectedValuePath="Id" />
+
+                                    <StackPanel Grid.Row="3"
+                                                Grid.ColumnSpan="2"
+                                                Margin="0,14,0,0"
+                                                Orientation="Horizontal">
+                                        <ui:Button x:Name="RefreshDevicesButton"
+                                                   Appearance="Secondary"
+                                                   Click="RefreshDevicesButton_OnClick"
+                                                   Content="Refresh devices" />
+                                        <ui:Button x:Name="SwitchNowButton"
+                                                   Margin="12,0,0,0"
+                                                   Appearance="Primary"
+                                                   Click="SwitchNowButton_OnClick"
+                                                   Content="Switch now" />
+                                    </StackPanel>
+
+                                    <TextBlock x:Name="CurrentDefaultText"
+                                               Grid.Row="4"
+                                               Grid.ColumnSpan="2"
+                                               Margin="0,14,0,0"
+                                               FontWeight="SemiBold"
+                                               Text="Current default microphone: Unknown" />
+                                </Grid>
+                            </ui:Card>
+
+                            <ui:Card Margin="0,14,0,0" Padding="20">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="190" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Row="0"
+                                               Grid.ColumnSpan="2"
+                                               Margin="0,0,0,12"
+                                               FontSize="18"
+                                               FontWeight="SemiBold"
+                                               Text="Global hotkey" />
+
+                                    <TextBox x:Name="HotkeyTextBox"
+                                             Grid.Row="1"
+                                             Grid.Column="0"
+                                             Margin="0,0,12,0"
+                                             IsReadOnly="True" />
+
+                                    <ui:Button x:Name="CaptureHotkeyButton"
+                                               Grid.Row="1"
+                                               Grid.Column="1"
+                                               Appearance="Secondary"
+                                               Click="CaptureHotkeyButton_OnClick"
+                                               Content="Capture hotkey" />
+
+                                    <TextBlock Grid.Row="2"
+                                               Grid.ColumnSpan="2"
+                                               Margin="0,12,0,0"
+                                               Opacity="0.75"
+                                               Text="Tip: Ctrl+Alt+M is usually conflict-free for keyboard and mouse macros." />
+                                </Grid>
+                            </ui:Card>
+
+                            <ui:Card Margin="0,14,0,0" Padding="20">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock Grid.Row="0"
+                                               Grid.Column="0"
+                                               FontSize="18"
+                                               FontWeight="SemiBold"
+                                               Text="Run on startup" />
+                                    <TextBlock Grid.Row="1"
+                                               Grid.Column="0"
+                                               Margin="0,8,0,0"
+                                               Opacity="0.75"
+                                               Text="Keep Quick Mic Switcher active after sign in." />
+
+                                    <ui:ToggleSwitch x:Name="StartWithWindowsToggle"
+                                                     Grid.Row="0"
+                                                     Grid.Column="1"
+                                                     Grid.RowSpan="2"
+                                                     Margin="16,0,0,0"
+                                                     HorizontalAlignment="Right"
+                                                     VerticalAlignment="Center"
+                                                     OffContent="Off"
+                                                     OnContent="On" />
+                                </Grid>
+                            </ui:Card>
+
+                            <StackPanel Margin="0,14,0,0"
+                                        HorizontalAlignment="Right"
+                                        Orientation="Horizontal">
+                                <ui:Button x:Name="SaveSettingsButton"
+                                           Width="160"
+                                           Appearance="Primary"
+                                           Click="SaveSettingsButton_OnClick"
+                                           Content="Save settings" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </Grid>
-        </ui:Card>
 
-        <ui:InfoBar x:Name="StatusInfoBar"
-                    Grid.Row="4"
-                    Margin="0,16,0,0"
-                    IsClosable="False"
-                    IsOpen="True"
-                    Severity="Informational"
-                    Title="Status"
-                    Message="Ready." />
-
-        <StackPanel Grid.Row="5"
-                    Margin="0,16,0,0"
-                    HorizontalAlignment="Right"
-                    Orientation="Horizontal"
-                    VerticalAlignment="Top">
-            <ui:Button x:Name="SaveSettingsButton"
-                       Width="160"
-                       Appearance="Primary"
-                       Click="SaveSettingsButton_OnClick"
-                       Content="Save settings" />
-        </StackPanel>
+            <ui:InfoBar x:Name="StatusInfoBar"
+                        Grid.Row="2"
+                        Margin="0,14,0,0"
+                        IsClosable="False"
+                        IsOpen="True"
+                        Severity="Informational"
+                        Title="Status"
+                        Message="Ready." />
+        </Grid>
     </Grid>
 </ui:FluentWindow>
