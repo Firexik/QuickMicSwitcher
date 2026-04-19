@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -26,6 +27,8 @@ public partial class MainWindow
     }
 
     private const int HotkeyId = 0xBEEF;
+    private const string ReleasesPageUrl = "https://github.com/Firexik/QuickMicSwitcher/releases";
+    private const string LatestReleasePageUrl = "https://github.com/Firexik/QuickMicSwitcher/releases/latest";
     private static readonly System.Windows.Media.Brush SidebarAboutActiveBrush =
         CreateFrozenBrush(System.Windows.Media.Color.FromRgb(53, 56, 61));
 
@@ -407,6 +410,19 @@ public partial class MainWindow
         AboutPagePanel.Visibility = section == MainSection.About ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void ShowSwitcherTab(string tag)
+    {
+        ShowSection(MainSection.Switcher);
+
+        if (SwitcherTabControl.Items.Count == 0)
+        {
+            return;
+        }
+
+        SwitcherTabControl.SelectedIndex =
+            string.Equals(tag, "output", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+    }
+
     private void ShowSettingsWindow()
     {
         SelectSidebarTag("system");
@@ -433,8 +449,10 @@ public partial class MainWindow
         return tag switch
         {
             "home" => "Home",
-            "media" => "Media Flyout",
-            "widget" => "Taskbar Widget",
+            "media" => "Input changer",
+            "input" => "Input changer",
+            "widget" => "Output changer",
+            "output" => "Output changer",
             "nextup" => "Next Up Flyout",
             "lockkeys" => "Lock Keys Flyout",
             "visualizer" => "Taskbar Visualizer",
@@ -648,8 +666,16 @@ public partial class MainWindow
             case "home":
                 ShowSection(MainSection.Home);
                 break;
+            case "input":
+            case "media":
+                ShowSwitcherTab("input");
+                break;
+            case "output":
+            case "widget":
+                ShowSwitcherTab("output");
+                break;
             case "system":
-                ShowSection(MainSection.Switcher);
+                ShowSwitcherTab("input");
                 break;
             default:
                 ShowPlaceholderPage(tag);
@@ -666,7 +692,7 @@ public partial class MainWindow
 
     private void HomeSwitcherCardButton_OnClick(object sender, RoutedEventArgs e)
     {
-        SelectSidebarTag("system");
+        SelectSidebarTag("input");
     }
 
     private void HomeSystemCardButton_OnClick(object sender, RoutedEventArgs e)
@@ -682,6 +708,44 @@ public partial class MainWindow
         }
 
         SelectSidebarTag(tag);
+    }
+
+    private bool TryOpenExternalUrl(string url, string destinationName)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = url,
+                UseShellExecute = true
+            });
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Unable to open {destinationName}: {ex.Message}", InfoBarSeverity.Error);
+            return false;
+        }
+    }
+
+    private void HomeViewUpdatesButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (TryOpenExternalUrl(ReleasesPageUrl, "release notes"))
+        {
+            SetStatus("Opened update history in browser.", InfoBarSeverity.Informational);
+        }
+    }
+
+    private void HomeUpdateCheckerButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        _lastDashboardCheck = DateTime.Now;
+        UpdateHomeSummary();
+
+        if (TryOpenExternalUrl(LatestReleasePageUrl, "latest release page"))
+        {
+            SetStatus("Update checker ran and opened the latest release page.", InfoBarSeverity.Success);
+        }
     }
 
     private void HomeStoreButton_OnClick(object sender, RoutedEventArgs e)
