@@ -485,7 +485,8 @@
                                         </StackPanel>
                                     </Button>
 
-                                    <Button Grid.Column="2"
+                                    <Button x:Name="HomeUpdateCheckerButton"
+                                            Grid.Column="2"
                                             Margin="12,0,0,0"
                                             Style="{StaticResource HomeInlineLinkButtonStyle}"
                                             Click="HomeUpdateCheckerButton_OnClick">
@@ -495,25 +496,34 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
 
-                                            <Ellipse Width="28"
+                                            <Ellipse x:Name="HomeUpdateIndicatorEllipse"
+                                                     Width="28"
                                                      Height="28"
                                                      VerticalAlignment="Center"
                                                      Fill="#5BC95B" />
-                                            <TextBlock Margin="0,0,0,1"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"
-                                                       Foreground="#0D2110"
-                                                       FontWeight="Bold"
-                                                       Text="✓" />
+                                            <TextBlock x:Name="HomeUpdateIndicatorGlyph"
+                                                       Margin="0,0,0,1"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="#0D2110"
+                                                        FontWeight="Bold"
+                                                        Text="?" />
 
                                             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock FontSize="30"
+                                                <TextBlock x:Name="HomeUpdateStateText"
+                                                           FontSize="30"
                                                            FontWeight="SemiBold"
                                                            Foreground="#F2F4F8"
-                                                           Text="Up to date" />
+                                                           Text="Check updates" />
+                                                <TextBlock x:Name="HomeUpdateDetailsText"
+                                                           Margin="0,2,0,0"
+                                                           FontSize="16"
+                                                           Foreground="#ACB0B9"
+                                                           TextWrapping="Wrap"
+                                                           Text="Click to compare the installed app version with GitHub Releases." />
                                                 <TextBlock x:Name="HomeLastCheckedText"
                                                            Margin="0,2,0,0"
-                                                           FontSize="19"
+                                                           FontSize="15"
                                                            Foreground="#ACB0B9"
                                                            Text="Last checked: --" />
                                             </StackPanel>
