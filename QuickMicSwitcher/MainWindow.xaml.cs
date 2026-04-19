@@ -114,7 +114,7 @@ public partial class MainWindow
         try
         {
             _autoSaveEnabled = false;
-            HomeVersionText.Text = GetDisplayVersion();
+            SidebarVersionText.Text = GetDisplayVersion();
             _settings = _store.Load();
             RefreshDevices();
             ApplySettingsToUi();
@@ -205,7 +205,6 @@ public partial class MainWindow
         Icon = iconSource;
         AppNotifyIcon.Icon = iconSource;
         SidebarBrandIcon.Source = iconSource;
-        WindowTitleBar.Icon = new ImageIcon { Source = iconSource };
     }
 
     private void RefreshDevices()
@@ -563,6 +562,47 @@ public partial class MainWindow
         return string.IsNullOrWhiteSpace(deviceName) ? "Missing device" : deviceName;
     }
 
+    private void UpdatePageTitle()
+    {
+        WindowTitleBar.Title = _currentSection switch
+        {
+            MainSection.Home => "Home",
+            MainSection.Switcher => GetSelectedSwitcherTabTitle(),
+            MainSection.Placeholder => string.IsNullOrWhiteSpace(PlaceholderTitleText.Text)
+                ? "Module"
+                : PlaceholderTitleText.Text,
+            MainSection.About => "About",
+            _ => "QuickMicSwitcher"
+        };
+    }
+
+    private string GetSelectedSwitcherTabTitle()
+    {
+        if (SwitcherTabControl.SelectedItem is TabItem selectedTab)
+        {
+            var headerText = selectedTab.Header?.ToString();
+            if (!string.IsNullOrWhiteSpace(headerText))
+            {
+                return headerText;
+            }
+        }
+
+        return "Input changer";
+    }
+
+    private void UpdateSwitcherPageHeader()
+    {
+        var pageTitle = GetSelectedSwitcherTabTitle();
+        SwitcherPageTitleText.Text = pageTitle;
+        SwitcherPageSubtitleText.Text = pageTitle switch
+        {
+            "Input changer" => "Configure microphone switching behavior.",
+            "Output changer" => "Configure output switching behavior.",
+            "System" => "Configure application behavior and startup options.",
+            _ => "Configure module behavior."
+        };
+    }
+
     private void ShowSection(MainSection section)
     {
         _currentSection = section;
@@ -571,6 +611,7 @@ public partial class MainWindow
         SwitcherPagePanel.Visibility = section == MainSection.Switcher ? Visibility.Visible : Visibility.Collapsed;
         PlaceholderPagePanel.Visibility = section == MainSection.Placeholder ? Visibility.Visible : Visibility.Collapsed;
         AboutPagePanel.Visibility = section == MainSection.About ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePageTitle();
     }
 
     private void ShowSwitcherTab(string tag)
@@ -588,6 +629,9 @@ public partial class MainWindow
             "system" => 2,
             _ => 0
         };
+
+        UpdateSwitcherPageHeader();
+        UpdatePageTitle();
     }
 
     private void ShowSettingsWindow()
@@ -813,6 +857,17 @@ public partial class MainWindow
         }
 
         SaveSettings();
+    }
+
+    private void SwitcherTabControl_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_currentSection != MainSection.Switcher)
+        {
+            return;
+        }
+
+        UpdateSwitcherPageHeader();
+        UpdatePageTitle();
     }
 
     private void SidebarBackButton_OnClick(object sender, RoutedEventArgs e)

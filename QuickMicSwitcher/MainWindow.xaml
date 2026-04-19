@@ -251,12 +251,19 @@
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                         </Border>
 
-                        <TextBlock Margin="10,0,0,0"
-                                   VerticalAlignment="Center"
-                                   Foreground="#F0F2F6"
-                                   FontSize="15"
-                                   FontWeight="SemiBold"
-                                   Text="QuickMicSwitcher" />
+                        <StackPanel Margin="10,0,0,0"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                            <TextBlock Foreground="#F0F2F6"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Text="QuickMicSwitcher" />
+                            <TextBlock x:Name="SidebarVersionText"
+                                       Margin="8,1,0,0"
+                                       Foreground="#A4A8B2"
+                                       FontSize="11"
+                                       Text="v1.0.0" />
+                        </StackPanel>
                     </StackPanel>
 
                     <StackPanel Grid.Row="1" Margin="0,18,0,12">
@@ -397,19 +404,7 @@
                     <Grid x:Name="HomePagePanel">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="0,8,0,14">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock FontSize="42"
-                                               FontWeight="SemiBold"
-                                               Foreground="#F3F5FA"
-                                               Text="QuickMicSwitcher Settings" />
-                                    <TextBlock x:Name="HomeVersionText"
-                                               Margin="12,20,0,0"
-                                               FontSize="18"
-                                               Foreground="#A4A8B2"
-                                               Text="v2.10.1" />
-                                </StackPanel>
-
-                                <TextBlock Margin="0,18,0,0"
+                                <TextBlock x:Name="HomePageTitleText"
                                            FontSize="44"
                                            FontWeight="SemiBold"
                                            Foreground="#F2F4F8"
@@ -731,14 +726,16 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0">
-                                <TextBlock FontSize="42"
+                                <TextBlock x:Name="SwitcherPageTitleText"
+                                           FontSize="42"
                                            FontWeight="SemiBold"
                                            Foreground="#F3F5FA"
-                                           Text="System" />
-                                <TextBlock Margin="0,8,0,0"
+                                           Text="Input changer" />
+                                <TextBlock x:Name="SwitcherPageSubtitleText"
+                                           Margin="0,8,0,0"
                                            FontSize="20"
                                            Foreground="#AAB0BA"
-                                           Text="Configure input and output changer behavior." />
+                                           Text="Configure microphone switching behavior." />
                             </StackPanel>
 
                             <TabControl x:Name="SwitcherTabControl"
@@ -747,7 +744,8 @@
                                         Background="#24272E"
                                         BorderBrush="#343842"
                                         BorderThickness="1"
-                                        Foreground="#ECEEF5">
+                                        Foreground="#ECEEF5"
+                                        SelectionChanged="SwitcherTabControl_OnSelectionChanged">
                                 <TabControl.Template>
                                     <ControlTemplate TargetType="TabControl">
                                         <Border Background="{TemplateBinding Background}"
