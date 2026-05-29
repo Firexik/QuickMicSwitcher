@@ -395,27 +395,10 @@
                 <ui:TitleBar x:Name="WindowTitleBar"
                              Grid.Row="0"
                              Margin="10,8,10,0"
-                             Title="" />
-
-                <StackPanel Grid.Row="0"
-                            Margin="14,9,0,0"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            Orientation="Horizontal"
-                            IsHitTestVisible="False">
-                    <ui:SymbolIcon x:Name="PageHeaderSymbolIcon"
-                                   Width="14"
-                                   Height="14"
-                                   Margin="0,0,8,0"
-                                   Foreground="#ECEEF4"
-                                   Symbol="Home20" />
-                    <TextBlock x:Name="PageHeaderTitleText"
-                               VerticalAlignment="Center"
-                               Foreground="#ECEEF4"
-                               FontSize="15"
-                               FontWeight="SemiBold"
-                               Text="Home" />
-                </StackPanel>
+                             Title="Home"
+                             FontSize="15"
+                             FontWeight="SemiBold"
+                             Icon="{ui:SymbolIcon Home20}" />
 
                 <Grid Grid.Row="1" Margin="14,8,14,0">
                     <Grid x:Name="HomePagePanel">
