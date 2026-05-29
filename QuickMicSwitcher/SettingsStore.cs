@@ -1,4 +1,3 @@
-﻿using QuickMicSwitcher;
 using System;
 using System.IO;
 using System.Text.Json;
@@ -10,20 +9,84 @@ internal sealed class SettingsStore
     private static readonly string Dir =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MicQuickSwitch");
     private static readonly string FilePath = Path.Combine(Dir, "settings.json");
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        WriteIndented = true
+    };
 
     public AppSettings Load()
     {
         Directory.CreateDirectory(Dir);
-        if (!File.Exists(FilePath)) return new AppSettings();
-
-        var json = File.ReadAllText(FilePath);
-        return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
+        return !File.Exists(FilePath) ? new AppSettings() : LoadFromFile(FilePath);
     }
 
     public void Save(AppSettings settings)
     {
-        Directory.CreateDirectory(Dir);
-        var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(FilePath, json);
+        SaveToFile(settings, FilePath);
+    }
+
+    public AppSettings LoadFromFile(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        if (!File.Exists(path))
+        {
+            throw new FileNotFoundException("Configuration file was not found.", path);
+        }
+
+        var json = File.ReadAllText(path);
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            throw new InvalidDataException("Configuration file is empty.");
+        }
+
+        var settings = JsonSerializer.Deserialize<AppSettings>(json);
+        if (settings is null)
+        {
+            throw new InvalidDataException("Configuration file does not contain valid settings data.");
+        }
+
+        NormalizeSettings(settings);
+        return settings;
+    }
+
+    public void SaveToFile(AppSettings settings, string path)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        NormalizeSettings(settings);
+
+        var directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var json = JsonSerializer.Serialize(settings, SerializerOptions);
+        File.WriteAllText(path, json);
+    }
+
+    private static void NormalizeSettings(AppSettings settings)
+    {
+        if (settings.HotkeyKey <= 0)
+        {
+            settings.HotkeyKey = (int)System.Windows.Forms.Keys.M;
+        }
+
+        if (settings.OutputHotkeyKey <= 0)
+        {
+            settings.OutputHotkeyKey = (int)System.Windows.Forms.Keys.O;
+        }
+
+        settings.HotkeyModifiers = NormalizeModifiers(settings.HotkeyModifiers, HotkeyMod.CTRL | HotkeyMod.ALT);
+        settings.OutputHotkeyModifiers = NormalizeModifiers(settings.OutputHotkeyModifiers, HotkeyMod.CTRL | HotkeyMod.ALT);
+    }
+
+    private static int NormalizeModifiers(int value, int fallback)
+    {
+        var allowedMask = HotkeyMod.ALT | HotkeyMod.CTRL | HotkeyMod.SHIFT | HotkeyMod.WIN;
+        var sanitized = value & allowedMask;
+        return sanitized == 0 ? fallback : sanitized;
     }
 }

@@ -998,6 +998,40 @@
                                                 </Grid>
                                             </ui:Card>
 
+                                            <ui:Card Margin="0,12,0,0"
+                                                     Padding="20">
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+
+                                                    <TextBlock Grid.Row="0"
+                                                               FontSize="18"
+                                                               FontWeight="SemiBold"
+                                                               Text="Configuration backup" />
+                                                    <TextBlock Grid.Row="1"
+                                                               Margin="0,8,0,0"
+                                                               Opacity="0.75"
+                                                               Text="Export your settings to a file or import a saved configuration." />
+
+                                                    <StackPanel Grid.Row="2"
+                                                                Margin="0,14,0,0"
+                                                                Orientation="Horizontal">
+                                                        <ui:Button x:Name="ExportConfigurationButton"
+                                                                   Appearance="Primary"
+                                                                   Click="ExportConfigurationButton_OnClick"
+                                                                   Content="Export configuration" />
+                                                        <ui:Button x:Name="ImportConfigurationButton"
+                                                                   Margin="12,0,0,0"
+                                                                   Appearance="Secondary"
+                                                                   Click="ImportConfigurationButton_OnClick"
+                                                                   Content="Import configuration" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </ui:Card>
+
                                         </StackPanel>
                                     </ScrollViewer>
                                 </TabItem>

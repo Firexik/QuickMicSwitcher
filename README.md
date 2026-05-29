@@ -18,6 +18,7 @@ QuickMicSwitcher is a lightweight Windows app that lets you instantly switch bet
 - Optional auto start at user sign-in.
 - Windows toast notifications after successful switch.
 - Persistent settings stored in `%AppData%`.
+- Export/import configuration to a user-selected file.
 
 ## Requirements
 
@@ -42,7 +43,8 @@ dotnet run --project QuickMicSwitcher/QuickMicSwitcher.csproj
 3. (Optional) Click `Capture hotkey` and press your preferred shortcut.
 4. (Optional) Enable `Run on startup`.
 5. Settings are saved automatically after each change.
-6. Switch microphones using:
+6. (Optional) Export or import configuration from the `Options` tab.
+7. Switch microphones using:
    - the configured hotkey
    - `Switch now` button
    - tray menu `Switch now`
