@@ -272,7 +272,7 @@
                                            VerticalAlignment="Center"
                                            Foreground="#A4A8B2"
                                            FontSize="11"
-                                           Text="v1.0.0" />
+                                           Text="v?.?.?" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

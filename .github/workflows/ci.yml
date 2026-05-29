@@ -18,6 +18,66 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Validate version bump (PR only)
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $projectPath = "QuickMicSwitcher/QuickMicSwitcher.csproj"
+          $baseSha = "${{ github.event.pull_request.base.sha }}"
+
+          function Get-VersionFromCsprojContent {
+              param(
+                  [Parameter(Mandatory = $true)]
+                  [string]$CsprojContent,
+
+                  [Parameter(Mandatory = $true)]
+                  [string]$Label
+              )
+
+              [xml]$xml = $CsprojContent
+              $versionNode = $xml.Project.PropertyGroup.Version | Select-Object -First 1
+
+              if ($null -eq $versionNode -or [string]::IsNullOrWhiteSpace($versionNode)) {
+                  throw "Missing <Version> in $Label."
+              }
+
+              $version = $versionNode.Trim()
+              if ($version -notmatch '^\d+\.\d+\.\d+$') {
+                  throw "$Label uses invalid version '$version'. Expected major.minor.patch."
+              }
+
+              return $version
+          }
+
+          if ([string]::IsNullOrWhiteSpace($baseSha)) {
+              throw "GitHub did not provide pull_request.base.sha."
+          }
+
+          $baseContent = git show "$baseSha:$projectPath"
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($baseContent)) {
+              throw "Unable to read $projectPath from base commit $baseSha."
+          }
+
+          $headContent = Get-Content -LiteralPath $projectPath -Raw
+
+          $baseVersionText = Get-VersionFromCsprojContent -CsprojContent $baseContent -Label "base branch"
+          $headVersionText = Get-VersionFromCsprojContent -CsprojContent $headContent -Label "pull request"
+
+          $baseVersion = [version]$baseVersionText
+          $headVersion = [version]$headVersionText
+
+          if ($headVersion -eq $baseVersion) {
+              throw "Version was not bumped. Base and PR are both $headVersionText."
+          }
+
+          if ($headVersion -lt $baseVersion) {
+              throw "Version moved backwards from $baseVersionText to $headVersionText."
+          }
+
+          Write-Host "Version bump validated: $baseVersionText -> $headVersionText"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
