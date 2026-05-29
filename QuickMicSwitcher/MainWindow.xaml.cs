@@ -11,6 +11,8 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Forms = System.Windows.Forms;
@@ -30,6 +32,8 @@ public partial class MainWindow
     private const int InputHotkeyId = 0xBEEF;
     private const int OutputHotkeyId = 0xBEEE;
     private const string ReleasesPageUrl = "https://github.com/Firexik/QuickMicSwitcher/releases";
+    private const string ConfigurationFileFilter =
+        "QuickMicSwitcher configuration (*.qms.json)|*.qms.json|JSON files (*.json)|*.json|All files (*.*)|*.*";
     private static readonly System.Windows.Media.Brush SidebarAboutActiveBrush =
         CreateFrozenBrush(System.Windows.Media.Color.FromRgb(53, 56, 61));
 
@@ -944,6 +948,108 @@ public partial class MainWindow
         SaveSettings($"Output hotkey saved automatically: {OutputHotkeyTextBox.Text}");
     }
 
+    private AppSettings CaptureCurrentSettingsSnapshot()
+    {
+        return new AppSettings
+        {
+            MicAId = ResolveSelectedDeviceId(MicAComboBox) ?? _settings.MicAId,
+            MicBId = ResolveSelectedDeviceId(MicBComboBox) ?? _settings.MicBId,
+            OutputAId = ResolveSelectedDeviceId(OutputAComboBox) ?? _settings.OutputAId,
+            OutputBId = ResolveSelectedDeviceId(OutputBComboBox) ?? _settings.OutputBId,
+            HotkeyModifiers = _settings.HotkeyModifiers,
+            HotkeyKey = _settings.HotkeyKey,
+            OutputHotkeyModifiers = _settings.OutputHotkeyModifiers,
+            OutputHotkeyKey = _settings.OutputHotkeyKey,
+            StartWithWindows = StartWithWindowsToggle.IsChecked == true
+        };
+    }
+
+    private static string BuildDefaultConfigurationExportName()
+    {
+        return $"quickmicswitcher-settings-{DateTime.Now:yyyyMMdd-HHmmss}.qms.json";
+    }
+
+    private void ExportConfiguration()
+    {
+        var settingsToExport = CaptureCurrentSettingsSnapshot();
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export configuration",
+            Filter = ConfigurationFileFilter,
+            DefaultExt = ".json",
+            AddExtension = true,
+            FileName = BuildDefaultConfigurationExportName(),
+            OverwritePrompt = true
+        };
+
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            _store.SaveToFile(settingsToExport, dialog.FileName);
+            SetStatus($"Configuration exported to: {dialog.FileName}", InfoBarSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Export failed: {ex.Message}", InfoBarSeverity.Error);
+        }
+    }
+
+    private void ImportConfiguration()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Import configuration",
+            Filter = ConfigurationFileFilter,
+            Multiselect = false,
+            CheckFileExists = true
+        };
+
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var importedSettings = _store.LoadFromFile(dialog.FileName);
+            _settings = importedSettings;
+
+            _autoSaveEnabled = false;
+            try
+            {
+                RefreshDevices();
+                ApplySettingsToUi();
+            }
+            finally
+            {
+                _autoSaveEnabled = true;
+            }
+
+            ApplyStartupSetting();
+            _store.Save(_settings);
+            var hotkeysRegistered = RegisterHotkeysFromSettings();
+
+            if (hotkeysRegistered)
+            {
+                SetStatus($"Configuration imported from: {dialog.FileName}", InfoBarSeverity.Success);
+            }
+            else
+            {
+                SetStatus(
+                    $"Configuration imported from: {dialog.FileName}. Some hotkeys could not be registered.",
+                    InfoBarSeverity.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Import failed: {ex.Message}", InfoBarSeverity.Error);
+        }
+    }
+
     private static string FormatHotkey(int mods, int key)
     {
         if (key <= 0)
@@ -1286,6 +1392,16 @@ public partial class MainWindow
     private void CaptureOutputHotkeyButton_OnClick(object sender, RoutedEventArgs e)
     {
         CaptureOutputHotkey();
+    }
+
+    private void ExportConfigurationButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        ExportConfiguration();
+    }
+
+    private void ImportConfigurationButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        ImportConfiguration();
     }
 
     private void AppNotifyIcon_OnLeftDoubleClick(object sender, RoutedEventArgs e)
