@@ -260,25 +260,10 @@ public partial class MainWindow
             OutputAComboBox.ItemsSource = outputDevices;
             OutputBComboBox.ItemsSource = outputDevices.ToList();
 
-            if (!string.IsNullOrWhiteSpace(_settings.MicAId) && inputDevices.Any(d => d.Id == _settings.MicAId))
-            {
-                MicAComboBox.SelectedValue = _settings.MicAId;
-            }
-
-            if (!string.IsNullOrWhiteSpace(_settings.MicBId) && inputDevices.Any(d => d.Id == _settings.MicBId))
-            {
-                MicBComboBox.SelectedValue = _settings.MicBId;
-            }
-
-            if (!string.IsNullOrWhiteSpace(_settings.OutputAId) && outputDevices.Any(d => d.Id == _settings.OutputAId))
-            {
-                OutputAComboBox.SelectedValue = _settings.OutputAId;
-            }
-
-            if (!string.IsNullOrWhiteSpace(_settings.OutputBId) && outputDevices.Any(d => d.Id == _settings.OutputBId))
-            {
-                OutputBComboBox.SelectedValue = _settings.OutputBId;
-            }
+            ApplyStoredSelection(MicAComboBox, inputDevices, _settings.MicAId);
+            ApplyStoredSelection(MicBComboBox, inputDevices, _settings.MicBId);
+            ApplyStoredSelection(OutputAComboBox, outputDevices, _settings.OutputAId);
+            ApplyStoredSelection(OutputBComboBox, outputDevices, _settings.OutputBId);
 
             SyncMicSelectionFromUi();
             SyncOutputSelectionFromUi();
@@ -334,10 +319,10 @@ public partial class MainWindow
 
     private void SaveSettings(string successMessage = "Settings auto-saved.")
     {
-        _settings.MicAId = ResolveSelectedDeviceId(MicAComboBox);
-        _settings.MicBId = ResolveSelectedDeviceId(MicBComboBox);
-        _settings.OutputAId = ResolveSelectedDeviceId(OutputAComboBox);
-        _settings.OutputBId = ResolveSelectedDeviceId(OutputBComboBox);
+        _settings.MicAId = ResolveSelectedDeviceIdOrFallback(MicAComboBox, _settings.MicAId);
+        _settings.MicBId = ResolveSelectedDeviceIdOrFallback(MicBComboBox, _settings.MicBId);
+        _settings.OutputAId = ResolveSelectedDeviceIdOrFallback(OutputAComboBox, _settings.OutputAId);
+        _settings.OutputBId = ResolveSelectedDeviceIdOrFallback(OutputBComboBox, _settings.OutputBId);
         _settings.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
 
         try
@@ -1206,16 +1191,46 @@ public partial class MainWindow
 
     private void SyncMicSelectionFromUi()
     {
-        _settings.MicAId = ResolveSelectedDeviceId(MicAComboBox);
-        _settings.MicBId = ResolveSelectedDeviceId(MicBComboBox);
+        _settings.MicAId = ResolveSelectedDeviceIdOrFallback(MicAComboBox, _settings.MicAId);
+        _settings.MicBId = ResolveSelectedDeviceIdOrFallback(MicBComboBox, _settings.MicBId);
         UpdateHomeSummary();
     }
 
     private void SyncOutputSelectionFromUi()
     {
-        _settings.OutputAId = ResolveSelectedDeviceId(OutputAComboBox);
-        _settings.OutputBId = ResolveSelectedDeviceId(OutputBComboBox);
+        _settings.OutputAId = ResolveSelectedDeviceIdOrFallback(OutputAComboBox, _settings.OutputAId);
+        _settings.OutputBId = ResolveSelectedDeviceIdOrFallback(OutputBComboBox, _settings.OutputBId);
         UpdateHomeSummary();
+    }
+
+    private static string? ResolveSelectedDeviceIdOrFallback(System.Windows.Controls.ComboBox comboBox, string? fallbackId)
+    {
+        var selectedId = ResolveSelectedDeviceId(comboBox);
+        return string.IsNullOrWhiteSpace(selectedId) ? fallbackId : selectedId;
+    }
+
+    private static void ApplyStoredSelection(
+        System.Windows.Controls.ComboBox comboBox,
+        IReadOnlyList<AudioDeviceInfo> devices,
+        string? storedDeviceId)
+    {
+        if (string.IsNullOrWhiteSpace(storedDeviceId))
+        {
+            return;
+        }
+
+        var matchingDevice = devices.FirstOrDefault(d => d.Id == storedDeviceId);
+        if (matchingDevice is null)
+        {
+            return;
+        }
+
+        comboBox.SelectedValue = storedDeviceId;
+        // Some control states keep SelectedValue null even when an item exists; force object-based selection.
+        if (!string.Equals(ResolveSelectedDeviceId(comboBox), storedDeviceId, StringComparison.Ordinal))
+        {
+            comboBox.SelectedItem = matchingDevice;
+        }
     }
 
     private static string? ResolveSelectedDeviceId(System.Windows.Controls.ComboBox comboBox)
