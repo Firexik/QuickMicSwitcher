@@ -240,38 +240,42 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="20"
-                                Height="20"
-                                CornerRadius="5"
-                                Background="#2D3037"
-                                BorderBrush="#3A3D46"
-                                BorderThickness="1"
-                                VerticalAlignment="Center">
-                            <Image x:Name="SidebarBrandIcon"
-                                   Width="14"
-                                   Height="14"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"
-                                   Stretch="Uniform"
-                                   RenderOptions.BitmapScalingMode="HighQuality" />
-                        </Border>
-
-                        <StackPanel Margin="10,0,0,0"
-                                    Orientation="Horizontal"
+                    <Border Grid.Row="0"
+                            Background="Transparent"
+                            MouseLeftButtonDown="HeaderDragArea_OnMouseLeftButtonDown">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="20"
+                                    Height="20"
+                                    CornerRadius="5"
+                                    Background="#2D3037"
+                                    BorderBrush="#3A3D46"
+                                    BorderThickness="1"
                                     VerticalAlignment="Center">
-                            <TextBlock Foreground="#F0F2F6"
-                                       FontSize="15"
-                                       FontWeight="SemiBold"
-                                       Text="QuickMicSwitcher" />
-                            <TextBlock x:Name="SidebarVersionText"
-                                       Margin="8,3,0,0"
+                                <Image x:Name="SidebarBrandIcon"
+                                       Width="14"
+                                       Height="14"
+                                       HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
-                                       Foreground="#A4A8B2"
-                                       FontSize="11"
-                                       Text="v1.0.0" />
+                                       Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border>
+
+                            <StackPanel Margin="10,0,0,0"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+                                <TextBlock Foreground="#F0F2F6"
+                                           FontSize="15"
+                                           FontWeight="SemiBold"
+                                           Text="QuickMicSwitcher" />
+                                <TextBlock x:Name="SidebarVersionText"
+                                           Margin="8,3,0,0"
+                                           VerticalAlignment="Center"
+                                           Foreground="#A4A8B2"
+                                           FontSize="11"
+                                           Text="v1.0.0" />
+                            </StackPanel>
                         </StackPanel>
-                    </StackPanel>
+                    </Border>
 
                     <ListBox x:Name="SidebarNavListBox"
                              Grid.Row="1"
@@ -391,6 +395,10 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0"
+                      Background="Transparent"
+                      MouseLeftButtonDown="HeaderDragArea_OnMouseLeftButtonDown" />
 
                 <ui:TitleBar x:Name="WindowTitleBar"
                              Grid.Row="0"

@@ -1295,6 +1295,24 @@ public partial class MainWindow
         UpdatePageTitle();
     }
 
+    private void HeaderDragArea_OnMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != System.Windows.Input.MouseButton.Left || e.ClickCount > 1)
+        {
+            return;
+        }
+
+        try
+        {
+            DragMove();
+            e.Handled = true;
+        }
+        catch (InvalidOperationException)
+        {
+            // Ignore invalid drag transitions triggered by rapid input changes.
+        }
+    }
+
     private void SidebarBackButton_OnClick(object sender, RoutedEventArgs e)
     {
         if (_currentSection == MainSection.Home)
