@@ -25,6 +25,7 @@ QuickMicSwitcher is a lightweight Windows app that lets you instantly switch bet
 - Windows 10 (build `17763` or newer) or Windows 11.
 - .NET SDK `10.0.x` (for building/running from source).
 - At least one active microphone/input device.
+- Optional for MSI packaging: WiX Toolset extension for Visual Studio 2026.
 
 ## Getting Started
 
@@ -83,7 +84,18 @@ dotnet build QuickMicSwitcher/QuickMicSwitcher.csproj -c Release
 
 # Run app
 dotnet run --project QuickMicSwitcher/QuickMicSwitcher.csproj
+
+# Build MSI installer (publish + package)
+.\scripts\build-msi.ps1
 ```
+
+### MSI Installer (Issue #26)
+
+- Installer project: `Installer/QuickMicSwitcher.Installer.wixproj`
+- Build helper: `scripts/build-msi.ps1`
+- Full instructions: `Installer/README.md`
+
+The MSI is configured for major upgrades, so installing a newer version updates the previous installation without manual uninstall.
 
 ## Troubleshooting
 
@@ -104,6 +116,7 @@ dotnet run --project QuickMicSwitcher/QuickMicSwitcher.csproj
 - `QuickMicSwitcher/Hotkey*.cs` - global hotkey registration and capture.
 - `QuickMicSwitcher/SettingsStore.cs` - JSON settings persistence.
 - `QuickMicSwitcher/StartupManager.cs` - Windows Run registry toggle.
+- `Installer/` - WiX MSI project and packaging docs.
 
 ## Community and Process
 
