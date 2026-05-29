@@ -228,12 +228,16 @@
                 BorderBrush="#2A2D34"
                 BorderThickness="1">
             <Grid>
-                <Rectangle Width="2"
-                           Margin="0,18,0,18"
-                           HorizontalAlignment="Left"
-                           Fill="#8A5DFF" />
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-                <Grid Margin="16,12,12,12">
+                <Border Grid.Column="0"
+                        Background="{DynamicResource SystemAccentColorPrimaryBrush}"
+                        CornerRadius="10,0,0,10" />
+
+                <Grid Grid.Column="1" Margin="14,12,12,12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
