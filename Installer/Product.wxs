@@ -1,0 +1,57 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="QuickMicSwitcher"
+    Manufacturer="Firexik"
+    Version="$(var.AppVersion)"
+    UpgradeCode="9133cf69-705f-4cef-90a7-fa13eec0351d"
+    Language="1033"
+    InstallerVersion="500"
+    Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of QuickMicSwitcher is already installed." />
+    <MediaTemplate />
+
+    <Icon Id="AppIcon.ico" SourceFile="..\QuickMicSwitcher\Assets\AppIcon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
+    <Feature Id="MainFeature" Title="QuickMicSwitcher" Level="1">
+      <ComponentGroupRef Id="ApplicationFiles" />
+      <ComponentRef Id="ApplicationStartMenuShortcut" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="QuickMicSwitcher" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ProgramMenuQuickMicSwitcher" Name="QuickMicSwitcher" />
+    </StandardDirectory>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)\**" />
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <Component Id="ApplicationStartMenuShortcut" Directory="ProgramMenuQuickMicSwitcher">
+      <Shortcut
+        Id="ApplicationShortcut"
+        Name="QuickMicSwitcher"
+        Description="Quickly switch microphones and output devices."
+        Target="[INSTALLFOLDER]QuickMicSwitcher.exe"
+        WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="ProgramMenuQuickMicSwitcherOnUninstall" On="uninstall" />
+      <RegistryValue
+        Root="HKCU"
+        Key="Software\QuickMicSwitcher"
+        Name="StartMenuShortcutInstalled"
+        Type="integer"
+        Value="1"
+        KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

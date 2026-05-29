@@ -1,0 +1,16 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>en-US</Cultures>
+    <AppVersion Condition="'$(AppVersion)' == ''">1.0.0</AppVersion>
+    <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\win-x64\</PublishDir>
+    <DefineConstants>AppVersion=$(AppVersion);PublishDir=$(PublishDir)</DefineConstants>
+  </PropertyGroup>
+
+  <Target Name="ValidatePublishOutput" BeforeTargets="Compile">
+    <Error
+      Condition="!Exists('$(PublishDir)QuickMicSwitcher.exe')"
+      Text="Publish output was not found at '$(PublishDir)'. Run scripts/build-msi.ps1 first or pass -p:PublishDir=... to the build." />
+  </Target>
+</Project>
