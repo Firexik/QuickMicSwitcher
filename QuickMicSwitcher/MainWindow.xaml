@@ -234,7 +234,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Border Grid.Column="0"
-                        Background="{DynamicResource SystemAccentColorPrimaryBrush}"
+                        Background="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"
                         CornerRadius="10,0,0,10" />
 
                 <Grid Grid.Column="1" Margin="14,12,12,12">
