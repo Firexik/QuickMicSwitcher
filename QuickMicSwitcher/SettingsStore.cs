@@ -87,6 +87,11 @@ internal sealed class SettingsStore
 
         settings.HotkeyModifiers = NormalizeModifiers(settings.HotkeyModifiers, HotkeyMod.CTRL | HotkeyMod.ALT);
         settings.OutputHotkeyModifiers = NormalizeModifiers(settings.OutputHotkeyModifiers, HotkeyMod.CTRL | HotkeyMod.ALT);
+
+        if (!settings.StartWithWindows)
+        {
+            settings.StartSilentlyWithWindows = false;
+        }
     }
 
     private static int NormalizeModifiers(int value, int fallback)

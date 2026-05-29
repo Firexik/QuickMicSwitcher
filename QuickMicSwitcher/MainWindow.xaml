@@ -964,6 +964,8 @@
                                                     <Grid.RowDefinitions>
                                                         <RowDefinition Height="Auto" />
                                                         <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
                                                     </Grid.RowDefinitions>
 
                                                     <TextBlock Grid.Row="0"
@@ -982,6 +984,28 @@
                                                                      Grid.Column="1"
                                                                      Grid.RowSpan="2"
                                                                      Margin="16,0,0,0"
+                                                                     HorizontalAlignment="Right"
+                                                                     VerticalAlignment="Center"
+                                                                     OffContent="Off"
+                                                                     OnContent="On" />
+
+                                                    <TextBlock Grid.Row="2"
+                                                               Grid.Column="0"
+                                                               Margin="0,16,0,0"
+                                                               FontSize="18"
+                                                               FontWeight="SemiBold"
+                                                               Text="Start silently in background" />
+                                                    <TextBlock Grid.Row="3"
+                                                               Grid.Column="0"
+                                                               Margin="0,8,0,0"
+                                                               Opacity="0.75"
+                                                               Text="Hide the window at sign in and keep the app running in tray." />
+
+                                                    <ui:ToggleSwitch x:Name="StartSilentlyToggle"
+                                                                     Grid.Row="2"
+                                                                     Grid.Column="1"
+                                                                     Grid.RowSpan="2"
+                                                                     Margin="16,16,0,0"
                                                                      HorizontalAlignment="Right"
                                                                      VerticalAlignment="Center"
                                                                      OffContent="Off"

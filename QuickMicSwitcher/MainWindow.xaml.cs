@@ -74,10 +74,17 @@ public partial class MainWindow
     private bool _isUpdateCheckInProgress;
     private bool _isApplyingSettings;
     private bool _autoSaveEnabled;
+    private readonly bool _launchSilently;
     private DateTime? _lastUpdateCheck;
 
     public MainWindow()
+        : this(false)
     {
+    }
+
+    public MainWindow(bool launchSilently)
+    {
+        _launchSilently = launchSilently;
         AppLogger.Info(nameof(MainWindow), "Main window constructor started.");
         SystemThemeWatcher.Watch(this, WindowBackdropType.Mica, updateAccents: true);
 
@@ -94,12 +101,21 @@ public partial class MainWindow
         OutputBComboBox.SelectionChanged += OutputSelection_OnChanged;
         StartWithWindowsToggle.Checked += StartWithWindowsToggle_OnChanged;
         StartWithWindowsToggle.Unchecked += StartWithWindowsToggle_OnChanged;
+        StartSilentlyToggle.Checked += StartSilentlyToggle_OnChanged;
+        StartSilentlyToggle.Unchecked += StartSilentlyToggle_OnChanged;
 
         _appIcon = LoadApplicationIcon();
         ApplyWindowIcon();
 
         SelectSidebarTag("home");
         ShowSection(MainSection.Home);
+
+        if (_launchSilently)
+        {
+            WindowState = WindowState.Minimized;
+            AppLogger.Info(nameof(MainWindow), "Window configured for silent startup launch.");
+        }
+
         AppLogger.Info(nameof(MainWindow), "Main window constructor completed.");
     }
 
@@ -147,6 +163,7 @@ public partial class MainWindow
                 UpdateGlyphWhiteBrush);
 
             SetStatus("Ready. App is running in tray and listening for hotkeys.", InfoBarSeverity.Informational);
+            ApplySilentStartupIfRequested();
             _ = RunUpdateCheckAsync(openUpdatePage: false);
             AppLogger.Info(nameof(MainWindow), "Application initialization completed.");
         }
@@ -306,6 +323,8 @@ public partial class MainWindow
         try
         {
             StartWithWindowsToggle.IsChecked = _settings.StartWithWindows;
+            StartSilentlyToggle.IsChecked = _settings.StartSilentlyWithWindows;
+            UpdateStartupToggleAvailability();
         }
         finally
         {
@@ -324,6 +343,7 @@ public partial class MainWindow
         _settings.OutputAId = ResolveSelectedDeviceIdOrFallback(OutputAComboBox, _settings.OutputAId);
         _settings.OutputBId = ResolveSelectedDeviceIdOrFallback(OutputBComboBox, _settings.OutputBId);
         _settings.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
+        _settings.StartSilentlyWithWindows = _settings.StartWithWindows && StartSilentlyToggle.IsChecked == true;
 
         try
         {
@@ -347,13 +367,42 @@ public partial class MainWindow
     {
         try
         {
-            StartupManager.SetEnabled(_settings.StartWithWindows);
+            StartupManager.SetEnabled(_settings.StartWithWindows, _settings.StartSilentlyWithWindows);
         }
         catch (Exception ex)
         {
             AppLogger.Error(nameof(MainWindow), "Failed to apply startup setting.", ex);
             SetStatus($"Unable to update startup behavior: {ex.Message}", InfoBarSeverity.Warning);
         }
+    }
+
+    private void UpdateStartupToggleAvailability()
+    {
+        var isStartupEnabled = StartWithWindowsToggle.IsChecked == true;
+        StartSilentlyToggle.IsEnabled = isStartupEnabled;
+
+        if (!isStartupEnabled && StartSilentlyToggle.IsChecked == true)
+        {
+            StartSilentlyToggle.IsChecked = false;
+        }
+    }
+
+    private void ApplySilentStartupIfRequested()
+    {
+        if (!_launchSilently)
+        {
+            return;
+        }
+
+        if (!_settings.StartWithWindows || !_settings.StartSilentlyWithWindows)
+        {
+            AppLogger.Info(nameof(MainWindow), "Silent startup request ignored because the option is disabled.");
+            return;
+        }
+
+        Hide();
+        AppLogger.Info(nameof(MainWindow), "Application started silently in tray.");
+        SetStatus("Started silently in background. Use tray icon to reopen settings.", InfoBarSeverity.Informational);
     }
 
     private bool RegisterHotkeysFromSettings()
@@ -585,7 +634,11 @@ public partial class MainWindow
         HomeOutputPairText.Text = $"{outputAText} / {outputBText}";
         HomeHotkeySummaryText.Text = FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey);
         HomeOutputHotkeySummaryText.Text = FormatHotkey(_settings.OutputHotkeyModifiers, _settings.OutputHotkeyKey);
-        HomeOptionsSummaryText.Text = _settings.StartWithWindows ? "Startup enabled" : "Startup disabled";
+        HomeOptionsSummaryText.Text = _settings.StartWithWindows
+            ? _settings.StartSilentlyWithWindows
+                ? "Startup enabled (silent)"
+                : "Startup enabled"
+            : "Startup disabled";
         HomeLastCheckedText.Text = _lastUpdateCheck.HasValue
             ? $"Last checked: {_lastUpdateCheck.Value:dd.MM.yyyy H:mm:ss}"
             : "Last checked: --";
@@ -975,7 +1028,8 @@ public partial class MainWindow
             HotkeyKey = _settings.HotkeyKey,
             OutputHotkeyModifiers = _settings.OutputHotkeyModifiers,
             OutputHotkeyKey = _settings.OutputHotkeyKey,
-            StartWithWindows = StartWithWindowsToggle.IsChecked == true
+            StartWithWindows = StartWithWindowsToggle.IsChecked == true,
+            StartSilentlyWithWindows = StartWithWindowsToggle.IsChecked == true && StartSilentlyToggle.IsChecked == true
         };
     }
 
@@ -1250,7 +1304,35 @@ public partial class MainWindow
 
     private void StartWithWindowsToggle_OnChanged(object sender, RoutedEventArgs e)
     {
-        _settings.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
+        var startupEnabled = StartWithWindowsToggle.IsChecked == true;
+        _settings.StartWithWindows = startupEnabled;
+
+        var wasApplyingSettings = _isApplyingSettings;
+        _isApplyingSettings = true;
+
+        try
+        {
+            UpdateStartupToggleAvailability();
+        }
+        finally
+        {
+            _isApplyingSettings = wasApplyingSettings;
+        }
+
+        _settings.StartSilentlyWithWindows = startupEnabled && StartSilentlyToggle.IsChecked == true;
+        UpdateHomeSummary();
+
+        if (!_autoSaveEnabled || _isApplyingSettings)
+        {
+            return;
+        }
+
+        SaveSettings();
+    }
+
+    private void StartSilentlyToggle_OnChanged(object sender, RoutedEventArgs e)
+    {
+        _settings.StartSilentlyWithWindows = StartWithWindowsToggle.IsChecked == true && StartSilentlyToggle.IsChecked == true;
         UpdateHomeSummary();
 
         if (!_autoSaveEnabled || _isApplyingSettings)

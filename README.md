@@ -16,6 +16,7 @@ QuickMicSwitcher is a lightweight Windows app that lets you instantly switch bet
   - Switch now
   - Exit
 - Optional auto start at user sign-in.
+- Optional silent background start when auto start is enabled.
 - Windows toast notifications after successful switch.
 - Persistent settings stored in `%AppData%`.
 - Export/import configuration to a user-selected file.
@@ -43,9 +44,10 @@ dotnet run --project QuickMicSwitcher/QuickMicSwitcher.csproj
 2. In `Microphone pairing`, select `Mic A` and `Mic B`.
 3. (Optional) Click `Capture hotkey` and press your preferred shortcut.
 4. (Optional) Enable `Run on startup`.
-5. Settings are saved automatically after each change.
-6. (Optional) Export or import configuration from the `Options` tab.
-7. Switch microphones using:
+5. (Optional) Enable `Start silently in background` (available only when startup is enabled).
+6. Settings are saved automatically after each change.
+7. (Optional) Export or import configuration from the `Options` tab.
+8. Switch microphones using:
    - the configured hotkey
    - `Switch now` button
    - tray menu `Switch now`
@@ -63,6 +65,7 @@ Stored values:
 - `HotkeyModifiers`
 - `HotkeyKey`
 - `StartWithWindows`
+- `StartSilentlyWithWindows`
 
 ## Build and Development
 

@@ -13,4 +13,5 @@ internal sealed class AppSettings
     public int OutputHotkeyKey { get; set; } = (int)System.Windows.Forms.Keys.O;
 
     public bool StartWithWindows { get; set; } = false;
+    public bool StartSilentlyWithWindows { get; set; } = false;
 }
