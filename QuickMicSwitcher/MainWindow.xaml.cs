@@ -762,8 +762,13 @@ public partial class MainWindow
             _ => "QuickMicSwitcher"
         };
 
-        PageHeaderTitleText.Text = title;
-        PageHeaderSymbolIcon.Symbol = GetCurrentPageSymbol();
+        WindowTitleBar.Title = title;
+        WindowTitleBar.Icon = CreatePageHeaderIcon(GetCurrentPageSymbol());
+    }
+
+    private static IconElement CreatePageHeaderIcon(SymbolRegular symbol)
+    {
+        return new SymbolIcon(symbol, fontSize: 14);
     }
 
     private string GetSelectedSwitcherTabTitle()
@@ -1288,6 +1293,24 @@ public partial class MainWindow
         }
 
         UpdatePageTitle();
+    }
+
+    private void HeaderDragArea_OnMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != System.Windows.Input.MouseButton.Left || e.ClickCount > 1)
+        {
+            return;
+        }
+
+        try
+        {
+            DragMove();
+            e.Handled = true;
+        }
+        catch (InvalidOperationException)
+        {
+            // Ignore invalid drag transitions triggered by rapid input changes.
+        }
     }
 
     private void SidebarBackButton_OnClick(object sender, RoutedEventArgs e)
