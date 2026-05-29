@@ -184,7 +184,7 @@ public partial class MainWindow
         var version = typeof(MainWindow).Assembly.GetName().Version;
         if (version is null)
         {
-            return new Version(1, 0, 0);
+            return new Version(0, 0, 0);
         }
 
         var patch = version.Build < 0 ? 0 : version.Build;

@@ -52,7 +52,7 @@ function Get-VersionFromCsproj {
         return $versionPrefixNode.Trim()
     }
 
-    return "1.0.0"
+    throw "Version was not found in '$ProjectPath'. Define <Version>major.minor.patch</Version> in the app csproj or pass -Version explicitly."
 }
 
 function Invoke-Dotnet {

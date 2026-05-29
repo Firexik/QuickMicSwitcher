@@ -31,6 +31,17 @@ dotnet run --project QuickMicSwitcher/QuickMicSwitcher.csproj
 - Prefer simple, explicit logic over clever abstractions.
 - Add comments only where the code is not self-explanatory.
 
+## Versioning Rules (Required)
+
+- Every issue/PR implementation must bump `QuickMicSwitcher/QuickMicSwitcher.csproj` `<Version>`.
+- Version format must stay `major.minor.patch`.
+- Use the smallest sensible bump:
+  - patch: small fixes, refactors, UI polish, docs/process tweaks
+  - minor: backward-compatible feature additions
+  - major: breaking changes
+- Do not decrease versions and avoid large jumps for small changes.
+- Keep installer defaults aligned when touching versioning (`Installer/QuickMicSwitcher.Installer.wixproj`).
+
 ## Validation Checklist
 
 Before opening a pull request:
@@ -42,7 +53,8 @@ Before opening a pull request:
    - hotkey capture + registration
    - tray actions
    - settings save/reload
-3. No unrelated file changes are included.
+3. App version was bumped in `QuickMicSwitcher/QuickMicSwitcher.csproj`.
+4. No unrelated file changes are included.
 
 ## Pull Request Process
 

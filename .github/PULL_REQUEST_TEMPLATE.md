@@ -17,6 +17,7 @@ Describe what changed and why.
 ## Validation
 
 - [ ] `dotnet build QuickMicSwitcher/QuickMicSwitcher.csproj -c Release` passes
+- [ ] `QuickMicSwitcher/QuickMicSwitcher.csproj` version was bumped (`major.minor.patch`) for this PR
 - [ ] Manual test of relevant flows completed
 - [ ] No unrelated files changed
 
