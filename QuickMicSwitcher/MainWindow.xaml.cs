@@ -32,6 +32,9 @@ public partial class MainWindow
     private const int InputHotkeyId = 0xBEEF;
     private const int OutputHotkeyId = 0xBEEE;
     private const string ReleasesPageUrl = "https://github.com/Firexik/QuickMicSwitcher/releases";
+    private const string NewIssuePageUrl = "https://github.com/Firexik/QuickMicSwitcher/issues/new/choose";
+    private const string MicrosoftStoreSearchUri = "ms-windows-store://search/?query=QuickMicSwitcher";
+    private const string MicrosoftStoreSearchWebUrl = "https://apps.microsoft.com/search?query=QuickMicSwitcher";
     private const string ConfigurationFileFilter =
         "QuickMicSwitcher configuration (*.qms.json)|*.qms.json|JSON files (*.json)|*.json|All files (*.*)|*.*";
     private static readonly System.Windows.Media.Brush SidebarAboutActiveBrush =
@@ -75,6 +78,7 @@ public partial class MainWindow
 
     public MainWindow()
     {
+        AppLogger.Info(nameof(MainWindow), "Main window constructor started.");
         SystemThemeWatcher.Watch(this, WindowBackdropType.Mica, updateAccents: true);
 
         InitializeComponent();
@@ -96,6 +100,7 @@ public partial class MainWindow
 
         SelectSidebarTag("home");
         ShowSection(MainSection.Home);
+        AppLogger.Info(nameof(MainWindow), "Main window constructor completed.");
     }
 
     private static System.Windows.Media.Brush CreateFrozenBrush(System.Windows.Media.Color color)
@@ -110,6 +115,7 @@ public partial class MainWindow
         _windowHandle = new WindowInteropHelper(this).Handle;
         _hwndSource = HwndSource.FromHwnd(_windowHandle);
         _hwndSource?.AddHook(WindowProcedure);
+        AppLogger.Debug(nameof(MainWindow), $"Source initialized. HWND: 0x{_windowHandle.ToInt64():X}");
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -122,6 +128,7 @@ public partial class MainWindow
         try
         {
             _autoSaveEnabled = false;
+            AppLogger.Info(nameof(MainWindow), "Application initialization started.");
             SidebarVersionText.Text = GetDisplayVersion();
             _settings = _store.Load();
             RefreshDevices();
@@ -141,9 +148,11 @@ public partial class MainWindow
 
             SetStatus("Ready. App is running in tray and listening for hotkeys.", InfoBarSeverity.Informational);
             _ = RunUpdateCheckAsync(openUpdatePage: false);
+            AppLogger.Info(nameof(MainWindow), "Application initialization completed.");
         }
         catch (Exception ex)
         {
+            AppLogger.Error(nameof(MainWindow), "Initialization failed.", ex);
             SetStatus($"Initialization failed: {ex.Message}", InfoBarSeverity.Error);
         }
     }
@@ -331,19 +340,35 @@ public partial class MainWindow
         _settings.OutputBId = ResolveSelectedDeviceId(OutputBComboBox);
         _settings.StartWithWindows = StartWithWindowsToggle.IsChecked == true;
 
-        _store.Save(_settings);
-        ApplyStartupSetting();
-        UpdateHomeSummary();
-
-        if (RegisterHotkeysFromSettings())
+        try
         {
-            SetStatus(successMessage, InfoBarSeverity.Success);
+            _store.Save(_settings);
+            ApplyStartupSetting();
+            UpdateHomeSummary();
+
+            if (RegisterHotkeysFromSettings())
+            {
+                SetStatus(successMessage, InfoBarSeverity.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error(nameof(MainWindow), "Failed to save settings.", ex);
+            SetStatus($"Saving settings failed: {ex.Message}", InfoBarSeverity.Error);
         }
     }
 
     private void ApplyStartupSetting()
     {
-        StartupManager.SetEnabled(_settings.StartWithWindows);
+        try
+        {
+            StartupManager.SetEnabled(_settings.StartWithWindows);
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error(nameof(MainWindow), "Failed to apply startup setting.", ex);
+            SetStatus($"Unable to update startup behavior: {ex.Message}", InfoBarSeverity.Warning);
+        }
     }
 
     private bool RegisterHotkeysFromSettings()
@@ -1091,6 +1116,7 @@ public partial class MainWindow
         }
 
         Hide();
+        AppLogger.Info(nameof(MainWindow), "Window minimized to tray.");
         SetStatus("Window hidden to tray.", InfoBarSeverity.Informational);
     }
 
@@ -1100,15 +1126,18 @@ public partial class MainWindow
         {
             e.Cancel = true;
             Hide();
+            AppLogger.Info(nameof(MainWindow), "Window close intercepted, app kept in tray.");
             SetStatus("Window hidden. Use tray icon to reopen.", InfoBarSeverity.Informational);
             return;
         }
 
+        AppLogger.Info(nameof(MainWindow), "Window closing with exit allowed.");
         CleanupResources();
     }
 
     private void ExitApplication()
     {
+        AppLogger.Info(nameof(MainWindow), "Exit requested from UI/tray.");
         _allowExit = true;
         Close();
     }
@@ -1134,6 +1163,8 @@ public partial class MainWindow
             _appIcon.Dispose();
             _appIcon = null;
         }
+
+        AppLogger.Info(nameof(MainWindow), "Resources cleaned up.");
     }
 
     private void SetStatus(string message, InfoBarSeverity severity)
@@ -1142,6 +1173,19 @@ public partial class MainWindow
         StatusInfoBar.Message = message;
         StatusInfoBar.Severity = severity;
         StatusInfoBar.IsOpen = true;
+
+        switch (severity)
+        {
+            case InfoBarSeverity.Error:
+                AppLogger.Error(nameof(MainWindow), message);
+                break;
+            case InfoBarSeverity.Warning:
+                AppLogger.Warning(nameof(MainWindow), message);
+                break;
+            default:
+                AppLogger.Info(nameof(MainWindow), message);
+                break;
+        }
     }
 
     private bool TryShowSwitchNotification(string targetName, out string errorMessage)
@@ -1155,6 +1199,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message;
+            AppLogger.Error(nameof(MainWindow), "Failed to show switch notification.", ex);
             return false;
         }
     }
@@ -1312,7 +1357,7 @@ public partial class MainWindow
         SelectSidebarTag(tag);
     }
 
-    private bool TryOpenExternalUrl(string url, string destinationName)
+    private bool TryOpenExternalUrl(string url, string destinationName, bool showErrorStatus = true)
     {
         try
         {
@@ -1322,11 +1367,64 @@ public partial class MainWindow
                 UseShellExecute = true
             });
 
+            AppLogger.Info(nameof(MainWindow), $"Opened external destination ({destinationName}): {url}");
             return true;
         }
         catch (Exception ex)
         {
-            SetStatus($"Unable to open {destinationName}: {ex.Message}", InfoBarSeverity.Error);
+            AppLogger.Error(nameof(MainWindow), $"Unable to open {destinationName}: {url}", ex);
+
+            if (showErrorStatus)
+            {
+                SetStatus($"Unable to open {destinationName}: {ex.Message}", InfoBarSeverity.Error);
+            }
+
+            return false;
+        }
+    }
+
+    private bool TryOpenLogLocation()
+    {
+        AppPaths.EnsureAppDataDirectory();
+
+        try
+        {
+            if (!File.Exists(AppLogger.LogFilePath))
+            {
+                File.WriteAllText(AppLogger.LogFilePath, string.Empty);
+                AppLogger.Debug(nameof(MainWindow), $"Created missing log file: {AppLogger.LogFilePath}");
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"/select,\"{AppLogger.LogFilePath}\"",
+                UseShellExecute = true
+            });
+
+            AppLogger.Info(nameof(MainWindow), $"Opened log file location: {AppLogger.LogFilePath}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error(nameof(MainWindow), "Failed to open log file selection.", ex);
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = AppPaths.AppDataDirectory,
+                UseShellExecute = true
+            });
+
+            AppLogger.Info(nameof(MainWindow), $"Opened AppData folder fallback: {AppPaths.AppDataDirectory}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Error(nameof(MainWindow), "Failed to open AppData folder fallback.", ex);
+            SetStatus($"Unable to open logs folder: {ex.Message}", InfoBarSeverity.Error);
             return false;
         }
     }
@@ -1346,17 +1444,32 @@ public partial class MainWindow
 
     private void HomeStoreButton_OnClick(object sender, RoutedEventArgs e)
     {
-        SetStatus("Microsoft Store integration placeholder.", InfoBarSeverity.Informational);
+        if (TryOpenExternalUrl(MicrosoftStoreSearchUri, "Microsoft Store app", showErrorStatus: false))
+        {
+            SetStatus("Opened Microsoft Store search.", InfoBarSeverity.Informational);
+            return;
+        }
+
+        if (TryOpenExternalUrl(MicrosoftStoreSearchWebUrl, "Microsoft Store website"))
+        {
+            SetStatus("Opened Microsoft Store website search.", InfoBarSeverity.Informational);
+        }
     }
 
     private void HomeLogsButton_OnClick(object sender, RoutedEventArgs e)
     {
-        SetStatus("Logs page placeholder.", InfoBarSeverity.Informational);
+        if (TryOpenLogLocation())
+        {
+            SetStatus($"Opened logs folder: {AppPaths.AppDataDirectory}", InfoBarSeverity.Informational);
+        }
     }
 
     private void HomeBugButton_OnClick(object sender, RoutedEventArgs e)
     {
-        SetStatus("Bug reporting flow placeholder.", InfoBarSeverity.Informational);
+        if (TryOpenExternalUrl(NewIssuePageUrl, "bug report page"))
+        {
+            SetStatus("Opened GitHub bug report page.", InfoBarSeverity.Informational);
+        }
     }
 
     private void AboutOpenSystemButton_OnClick(object sender, RoutedEventArgs e)

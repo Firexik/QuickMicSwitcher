@@ -12,6 +12,7 @@ public partial class HotkeyCaptureWindow
     public HotkeyCaptureWindow()
     {
         InitializeComponent();
+        AppLogger.Debug(nameof(HotkeyCaptureWindow), "Hotkey capture window opened.");
     }
 
     private void HotkeyCaptureWindow_OnKeyDown(object sender, Input.KeyEventArgs e)
@@ -22,6 +23,7 @@ public partial class HotkeyCaptureWindow
 
         if (key == Input.Key.Escape)
         {
+            AppLogger.Info(nameof(HotkeyCaptureWindow), "Hotkey capture canceled with Escape.");
             DialogResult = false;
             Close();
             return;
@@ -61,6 +63,7 @@ public partial class HotkeyCaptureWindow
 
         Modifiers = mods;
         Key = virtualKey;
+        AppLogger.Info(nameof(HotkeyCaptureWindow), $"Hotkey captured: modifiers={Modifiers}, key={Key}");
 
         DialogResult = true;
         Close();
@@ -68,6 +71,7 @@ public partial class HotkeyCaptureWindow
 
     private void CancelButton_OnClick(object sender, RoutedEventArgs e)
     {
+        AppLogger.Info(nameof(HotkeyCaptureWindow), "Hotkey capture canceled from button.");
         DialogResult = false;
         Close();
     }

@@ -60,6 +60,7 @@ internal static class PolicyConfig
 {
     public static void SetDefaultEndpointAllRoles(string deviceId)
     {
+        AppLogger.Debug(nameof(PolicyConfig), $"Attempting role-wide endpoint switch to: {deviceId}");
         var policy = (IPolicyConfig)new CPolicyConfigClient();
 
         Exception? lastError = null;
@@ -82,9 +83,11 @@ internal static class PolicyConfig
         // Treat it as success if at least one role changed.
         if (successfulRoles > 0)
         {
+            AppLogger.Info(nameof(PolicyConfig), $"Endpoint switch succeeded for {successfulRoles} role(s).");
             return;
         }
 
+        AppLogger.Error(nameof(PolicyConfig), "Endpoint switch failed for all roles.", lastError);
         throw lastError ?? new InvalidOperationException("Unable to set default audio device for any audio role.");
     }
 }
