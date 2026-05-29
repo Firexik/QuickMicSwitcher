@@ -12,7 +12,15 @@ public partial class App : System.Windows.Application
         AppPaths.EnsureAppDataDirectory();
         AppLogger.Info(nameof(App), "Application startup.");
         RegisterUnhandledExceptionLogging();
+
+        var silentStartupRequested = StartupManager.HasSilentStartupArgument(e.Args);
+        var launchSilently = ShouldLaunchSilently(silentStartupRequested);
+
+        var mainWindow = new MainWindow(launchSilently);
+        MainWindow = mainWindow;
+
         base.OnStartup(e);
+        mainWindow.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -42,5 +50,31 @@ public partial class App : System.Windows.Application
     private void OnTaskSchedulerUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
     {
         AppLogger.Error(nameof(App), "Unobserved task exception.", e.Exception);
+    }
+
+    private static bool ShouldLaunchSilently(bool silentStartupRequested)
+    {
+        if (!silentStartupRequested)
+        {
+            return false;
+        }
+
+        try
+        {
+            var settings = new SettingsStore().Load();
+            var isEnabled = settings.StartWithWindows && settings.StartSilentlyWithWindows;
+
+            if (!isEnabled)
+            {
+                AppLogger.Info(nameof(App), "Silent startup argument ignored because the option is disabled.");
+            }
+
+            return isEnabled;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warning(nameof(App), $"Failed to evaluate silent startup settings: {ex.Message}");
+            return false;
+        }
     }
 }
