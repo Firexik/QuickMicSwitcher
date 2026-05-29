@@ -19,16 +19,21 @@ internal sealed class GitHubReleaseService
 
     public async Task<GitHubReleaseInfo> GetLatestReleaseAsync(CancellationToken cancellationToken = default)
     {
+        AppLogger.Debug(nameof(GitHubReleaseService), $"Fetching latest release from: {LatestReleaseApiUrl}");
         using var request = new HttpRequestMessage(HttpMethod.Get, LatestReleaseApiUrl);
         using var response = await Client.SendAsync(request, cancellationToken);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
+            AppLogger.Warning(nameof(GitHubReleaseService), "Latest release endpoint returned 404 (no published release).");
             throw new InvalidOperationException("GitHub Releases does not contain a published release yet.");
         }
 
         if (!response.IsSuccessStatusCode)
         {
+            AppLogger.Warning(
+                nameof(GitHubReleaseService),
+                $"Latest release endpoint failed: {(int)response.StatusCode} {response.ReasonPhrase}");
             throw new InvalidOperationException(
                 $"GitHub release check failed ({(int)response.StatusCode} {response.ReasonPhrase}).");
         }
@@ -38,16 +43,23 @@ internal sealed class GitHubReleaseService
 
         if (payload is null || string.IsNullOrWhiteSpace(payload.TagName))
         {
+            AppLogger.Warning(nameof(GitHubReleaseService), "Latest release payload is missing a tag name.");
             throw new InvalidOperationException("GitHub release response does not contain a valid tag.");
         }
 
         if (!TryParseVersion(payload.TagName, out var latestVersion))
         {
+            AppLogger.Warning(
+                nameof(GitHubReleaseService),
+                $"Latest release tag has unsupported format: {payload.TagName}");
             throw new InvalidOperationException(
                 $"Latest release tag '{payload.TagName}' does not contain a supported version format.");
         }
 
         var releaseUrl = string.IsNullOrWhiteSpace(payload.HtmlUrl) ? ReleasesPageUrl : payload.HtmlUrl;
+        AppLogger.Info(
+            nameof(GitHubReleaseService),
+            $"Latest release resolved: tag={payload.TagName}, version={latestVersion}, url={releaseUrl}");
         return new GitHubReleaseInfo(payload.TagName, latestVersion, releaseUrl);
     }
 

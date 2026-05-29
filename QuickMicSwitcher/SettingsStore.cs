@@ -6,9 +6,6 @@ namespace QuickMicSwitcher;
 
 internal sealed class SettingsStore
 {
-    private static readonly string Dir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MicQuickSwitch");
-    private static readonly string FilePath = Path.Combine(Dir, "settings.json");
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         WriteIndented = true
@@ -16,13 +13,20 @@ internal sealed class SettingsStore
 
     public AppSettings Load()
     {
-        Directory.CreateDirectory(Dir);
-        return !File.Exists(FilePath) ? new AppSettings() : LoadFromFile(FilePath);
+        AppPaths.EnsureAppDataDirectory();
+
+        if (!File.Exists(AppPaths.SettingsFilePath))
+        {
+            AppLogger.Info(nameof(SettingsStore), $"Configuration file not found, using defaults: {AppPaths.SettingsFilePath}");
+            return new AppSettings();
+        }
+
+        return LoadFromFile(AppPaths.SettingsFilePath);
     }
 
     public void Save(AppSettings settings)
     {
-        SaveToFile(settings, FilePath);
+        SaveToFile(settings, AppPaths.SettingsFilePath);
     }
 
     public AppSettings LoadFromFile(string path)
@@ -47,6 +51,7 @@ internal sealed class SettingsStore
         }
 
         NormalizeSettings(settings);
+        AppLogger.Debug(nameof(SettingsStore), $"Configuration loaded from: {path}");
         return settings;
     }
 
@@ -65,6 +70,7 @@ internal sealed class SettingsStore
 
         var json = JsonSerializer.Serialize(settings, SerializerOptions);
         File.WriteAllText(path, json);
+        AppLogger.Debug(nameof(SettingsStore), $"Configuration saved to: {path}");
     }
 
     private static void NormalizeSettings(AppSettings settings)

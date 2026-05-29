@@ -9,6 +9,7 @@ internal sealed class WindowsToastNotificationService
     public void ShowDeviceSwitched(string deviceName)
     {
         var safeDeviceName = string.IsNullOrWhiteSpace(deviceName) ? "Unknown device" : deviceName;
+        AppLogger.Debug(nameof(WindowsToastNotificationService), $"Showing toast for switched device: {safeDeviceName}");
 
         new ToastContentBuilder()
             .AddText(AppName)
