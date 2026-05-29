@@ -3,7 +3,7 @@
     <OutputType>Package</OutputType>
     <InstallerPlatform>x64</InstallerPlatform>
     <Cultures>en-US</Cultures>
-    <AppVersion Condition="'$(AppVersion)' == ''">1.0.2</AppVersion>
+    <AppVersion Condition="'$(AppVersion)' == ''">1.0.3</AppVersion>
     <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\artifacts\publish\win-x64\</PublishDir>
     <DefineConstants>AppVersion=$(AppVersion);PublishDir=$(PublishDir)</DefineConstants>
   </PropertyGroup>

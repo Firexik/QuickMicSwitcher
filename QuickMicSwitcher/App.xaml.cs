@@ -12,6 +12,7 @@ public partial class App : System.Windows.Application
         AppPaths.EnsureAppDataDirectory();
         AppLogger.Info(nameof(App), "Application startup.");
         RegisterUnhandledExceptionLogging();
+        StartMenuShortcutManager.EnsureShortcutExists();
 
         var silentStartupRequested = StartupManager.HasSilentStartupArgument(e.Args);
         var launchSilently = ShouldLaunchSilently(silentStartupRequested);
