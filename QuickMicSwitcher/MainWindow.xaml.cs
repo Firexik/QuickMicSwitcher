@@ -517,7 +517,7 @@ public partial class MainWindow
 
             var successMessage = $"Switched input to: {targetName}";
 
-            if (TryShowSwitchNotification(targetName, out var notificationError))
+            if (TryShowSwitchNotification(SwitchedDeviceKind.Input, targetName, out var notificationError))
             {
                 SetStatus(successMessage, InfoBarSeverity.Success);
             }
@@ -588,7 +588,7 @@ public partial class MainWindow
 
             var successMessage = $"Switched output to: {targetName}";
 
-            if (TryShowSwitchNotification(targetName, out var notificationError))
+            if (TryShowSwitchNotification(SwitchedDeviceKind.Output, targetName, out var notificationError))
             {
                 SetStatus(successMessage, InfoBarSeverity.Success);
             }
@@ -1232,11 +1232,11 @@ public partial class MainWindow
         }
     }
 
-    private bool TryShowSwitchNotification(string targetName, out string errorMessage)
+    private bool TryShowSwitchNotification(SwitchedDeviceKind switchedDeviceKind, string targetName, out string errorMessage)
     {
         try
         {
-            _notifications.ShowDeviceSwitched(targetName);
+            _notifications.ShowDeviceSwitched(switchedDeviceKind, targetName);
             errorMessage = string.Empty;
             return true;
         }
