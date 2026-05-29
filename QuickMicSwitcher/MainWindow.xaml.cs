@@ -1304,6 +1304,11 @@ public partial class MainWindow
 
     private void StartWithWindowsToggle_OnChanged(object sender, RoutedEventArgs e)
     {
+        if (_isApplyingSettings)
+        {
+            return;
+        }
+
         var startupEnabled = StartWithWindowsToggle.IsChecked == true;
         _settings.StartWithWindows = startupEnabled;
 
@@ -1322,7 +1327,7 @@ public partial class MainWindow
         _settings.StartSilentlyWithWindows = startupEnabled && StartSilentlyToggle.IsChecked == true;
         UpdateHomeSummary();
 
-        if (!_autoSaveEnabled || _isApplyingSettings)
+        if (!_autoSaveEnabled)
         {
             return;
         }
@@ -1332,10 +1337,15 @@ public partial class MainWindow
 
     private void StartSilentlyToggle_OnChanged(object sender, RoutedEventArgs e)
     {
+        if (_isApplyingSettings)
+        {
+            return;
+        }
+
         _settings.StartSilentlyWithWindows = StartWithWindowsToggle.IsChecked == true && StartSilentlyToggle.IsChecked == true;
         UpdateHomeSummary();
 
-        if (!_autoSaveEnabled || _isApplyingSettings)
+        if (!_autoSaveEnabled)
         {
             return;
         }
