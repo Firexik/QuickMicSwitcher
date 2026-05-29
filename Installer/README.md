@@ -38,6 +38,9 @@ The script:
 1. Publishes the app to `artifacts/publish/win-x64`.
 2. Builds the WiX installer with that publish output.
 3. Copies final MSI to `artifacts/installer/QuickMicSwitcher-<version>-win-x64.msi`.
+4. Copies required sidecar cabinet file(s) (for example `cab1.cab`) to `artifacts/installer/`.
+
+Distribute the full contents of `artifacts/installer/` together so installation source files are always available.
 
 ## Versioning rule for update installs
 

@@ -9,7 +9,7 @@
     Scope="perMachine">
 
     <MajorUpgrade DowngradeErrorMessage="A newer version of QuickMicSwitcher is already installed." />
-    <MediaTemplate EmbedCab="yes" />
+    <MediaTemplate EmbedCab="no" />
 
     <Icon Id="AppIcon.ico" SourceFile="..\QuickMicSwitcher\Assets\AppIcon.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />

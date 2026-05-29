@@ -133,4 +133,12 @@ New-Item -ItemType Directory -Path $installerArtifactsDir -Force | Out-Null
 $finalMsiPath = Join-Path $installerArtifactsDir "QuickMicSwitcher-$Version-$Runtime.msi"
 Copy-Item -LiteralPath $msi.FullName -Destination $finalMsiPath -Force
 
+@(
+    Get-ChildItem -LiteralPath $msi.DirectoryName -Filter "*.cab" -File
+) | ForEach-Object {
+    $destination = Join-Path $installerArtifactsDir $_.Name
+    Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
+    Write-Host "CAB copied: $destination"
+}
+
 Write-Host "MSI created: $finalMsiPath"
