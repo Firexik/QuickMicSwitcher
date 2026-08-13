@@ -128,10 +128,31 @@ public partial class MainWindow
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
-        _windowHandle = new WindowInteropHelper(this).Handle;
-        _hwndSource = HwndSource.FromHwnd(_windowHandle);
-        _hwndSource?.AddHook(WindowProcedure);
+        EnsureWindowHandle();
         AppLogger.Debug(nameof(MainWindow), $"Source initialized. HWND: 0x{_windowHandle.ToInt64():X}");
+    }
+
+    // On this window (FluentWindow + Mica backdrop), SourceInitialized has been observed firing
+    // AFTER the Loaded event that triggers Init(), so RegisterHotkeysFromSettings() could otherwise
+    // run with _windowHandle still IntPtr.Zero and silently register no global hotkeys at all.
+    // WindowInteropHelper.EnsureHandle() forces the HWND (and, as a side effect, SourceInitialized)
+    // to exist synchronously, regardless of that ordering. Idempotent so either caller can run first.
+    private IntPtr EnsureWindowHandle()
+    {
+        if (_windowHandle != IntPtr.Zero)
+        {
+            return _windowHandle;
+        }
+
+        _windowHandle = new WindowInteropHelper(this).EnsureHandle();
+
+        if (_windowHandle != IntPtr.Zero && _hwndSource == null)
+        {
+            _hwndSource = HwndSource.FromHwnd(_windowHandle);
+            _hwndSource?.AddHook(WindowProcedure);
+        }
+
+        return _windowHandle;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -407,13 +428,24 @@ public partial class MainWindow
 
     private bool RegisterHotkeysFromSettings()
     {
-        if (_windowHandle == IntPtr.Zero)
+        if (EnsureWindowHandle() == IntPtr.Zero)
         {
             return false;
         }
 
         NativeHotkey.UnregisterHotKey(_windowHandle, InputHotkeyId);
         NativeHotkey.UnregisterHotKey(_windowHandle, OutputHotkeyId);
+
+        if (_settings.HotkeyModifiers == _settings.OutputHotkeyModifiers && _settings.HotkeyKey == _settings.OutputHotkeyKey)
+        {
+            // Windows lets the same window register one key combo under two different hotkey ids without
+            // failing either call, but only one id then actually receives WM_HOTKEY for presses of that combo.
+            // Refuse this state outright instead of leaving input/output ambiguously tied to a single shortcut.
+            SetStatus(
+                $"Input and output shortcuts are both set to {FormatHotkey(_settings.HotkeyModifiers, _settings.HotkeyKey)}. Choose two different shortcuts.",
+                InfoBarSeverity.Warning);
+            return false;
+        }
 
         var failures = new List<string>(2);
 
@@ -440,6 +472,14 @@ public partial class MainWindow
 
     private IntPtr WindowProcedure(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (msg == SingleInstanceGuard.ShowMainWindowMessage)
+        {
+            AppLogger.Info(nameof(MainWindow), "Duplicate launch attempt detected; bringing this instance to the foreground.");
+            BringToForeground();
+            handled = true;
+            return IntPtr.Zero;
+        }
+
         if (msg != NativeHotkey.WM_HOTKEY)
         {
             return IntPtr.Zero;
@@ -923,6 +963,11 @@ public partial class MainWindow
     private void ShowSettingsWindow()
     {
         SelectSidebarTag("options");
+        BringToForeground();
+    }
+
+    private void BringToForeground()
+    {
         Show();
 
         if (WindowState == WindowState.Minimized)
@@ -989,6 +1034,14 @@ public partial class MainWindow
             return;
         }
 
+        if (captureWindow.Modifiers == _settings.OutputHotkeyModifiers && captureWindow.Key == _settings.OutputHotkeyKey)
+        {
+            SetStatus(
+                $"{FormatHotkey(captureWindow.Modifiers, captureWindow.Key)} is already used for the output shortcut. Choose a different key.",
+                InfoBarSeverity.Warning);
+            return;
+        }
+
         _settings.HotkeyModifiers = captureWindow.Modifiers;
         _settings.HotkeyKey = captureWindow.Key;
 
@@ -1006,6 +1059,14 @@ public partial class MainWindow
         var result = captureWindow.ShowDialog();
         if (result != true)
         {
+            return;
+        }
+
+        if (captureWindow.Modifiers == _settings.HotkeyModifiers && captureWindow.Key == _settings.HotkeyKey)
+        {
+            SetStatus(
+                $"{FormatHotkey(captureWindow.Modifiers, captureWindow.Key)} is already used for the input shortcut. Choose a different key.",
+                InfoBarSeverity.Warning);
             return;
         }
 
