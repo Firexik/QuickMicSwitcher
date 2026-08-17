@@ -12,9 +12,26 @@ public partial class App : System.Windows.Application
         AppPaths.EnsureAppDataDirectory();
         AppLogger.Info(nameof(App), "Application startup.");
         RegisterUnhandledExceptionLogging();
-        StartMenuShortcutManager.EnsureShortcutExists();
 
         var silentStartupRequested = StartupManager.HasSilentStartupArgument(e.Args);
+
+        if (!SingleInstanceGuard.TryAcquire())
+        {
+            AppLogger.Info(
+                nameof(App),
+                "Another instance is already running. Exiting this launch to avoid duplicate global hotkey registrations.");
+
+            if (!silentStartupRequested)
+            {
+                SingleInstanceGuard.NotifyExistingInstance();
+            }
+
+            Shutdown();
+            return;
+        }
+
+        StartMenuShortcutManager.EnsureShortcutExists();
+
         var launchSilently = ShouldLaunchSilently(silentStartupRequested);
 
         var mainWindow = new MainWindow(launchSilently);
@@ -27,6 +44,7 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         AppLogger.Info(nameof(App), $"Application exit (code: {e.ApplicationExitCode}).");
+        SingleInstanceGuard.Release();
         base.OnExit(e);
     }
 
